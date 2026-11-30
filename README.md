@@ -31,11 +31,13 @@
 
 ## Install
 
-There are no releases yet. Build it from source with Go 1.27 or newer:
+Download a tarball, `.deb`, `.rpm` or pacman package from the
+[releases](https://github.com/0mega24/wallforge/releases) page, or build it from source:
 
 ```sh
 git clone https://github.com/0mega24/wallforge && cd wallforge
-make build                    # ./bin/wallforge
+make build                                  # with Nix: ./bin/wallforge
+go build -o wallforge ./cmd/wallforge       # with Go 1.27 or newer only
 ```
 
 SVG output needs only the binary. PNG output needs one SVG converter: `rsvg-convert` (package
@@ -188,11 +190,15 @@ wallforge - -m 3840x2160+0+0 3840x2160+3840+0 2560x1440+640+2160 -t scene -o wal
 ## Contributing
 
 ```sh
-make check       # gofmt check, go vet and tests: the merge check
+nix develop      # Go, goreleaser, rsvg-convert and the linters
+make help        # every target
+make check       # format, lint, tests and build: the merge check
 make gallery     # render the README pictures again
+make snapshot    # build the release files in dist/ without a publish
 ```
 
-Commit titles use Conventional Commits.
+Commit titles use Conventional Commits. A `v*` tag runs the release workflow, which makes a draft
+GitHub release; publish it after you read it.
 
 ## License
 
