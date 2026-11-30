@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="#known-limits"><img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-ca9561?style=flat-square&labelColor=141126"></a>
+  <a href="#why-wallforge"><img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-ca9561?style=flat-square&labelColor=141126"></a>
   <a href="go.mod"><img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-72bbdf?style=flat-square&logo=go&logoColor=white&labelColor=141126"></a>
   <a href="https://github.com/0mega24/golor"><img alt="colour: golor" src="https://img.shields.io/badge/colour-golor-529cbe?style=flat-square&labelColor=141126"></a>
   <a href="#license"><img alt="license: none yet" src="https://img.shields.io/badge/license-none%20yet-68949d?style=flat-square&labelColor=141126"></a>
@@ -351,54 +351,6 @@ The `palettes/` folder has 12 example palettes, one hex value on each line.
   like hex colours, so do not put comments or names in the file.
 
 </details>
-
-## How it works
-
-- **Colour.** golor converts the colours to OKLab. The tool mixes them there and converts back to sRGB.
-  Gradients get more colour stops, so a normal sRGB renderer shows the OKLab mix.
-- **Smooth curves.** Waves and blobs are Catmull-Rom splines, written as cubic Bezier curves.
-- **No seams.** Triangles in `lowpoly` have a thin outline in their fill colour, and bands overlap a
-  little. This prevents thin gaps between shapes.
-- **Soft edges at the border.** With `--feather` or `--blur`, the tool draws on a larger canvas and shows
-  only the middle, so the soft edges do not fade at the picture border.
-- **Filters.** Feather and blur are SVG Gaussian blur filters. Grain is an SVG turbulence filter with an
-  overlay blend. Filters use sRGB colour interpolation.
-- **Multi-monitor.** One picture for the full layout. Each monitor file is a different view box on it.
-
-| File | What it has |
-|---|---|
-| [main.go](main.go) | Command line, monitor layout, output loop |
-| [palette.go](palette.go) | Hex parsing and OKLab mixes with golor |
-| [styles.go](styles.go) | The 14 styles and 11 shapes |
-| [svg.go](svg.go) | Path helpers, the seeded random source, effects and the SVG document |
-| [png.go](png.go) | PNG output through an external converter |
-
-To add a style, write a `styleFn` in `styles.go` that returns a list of SVG strings, and add it to the
-`styles` table. Put `featherMark` in a shape tag where the feather filter can go.
-
-## Known limits
-
-- **SVG with feather or blur in librsvg viewers.** `rsvg-convert` cuts filter input at the visible area,
-  which makes the borders fade. For PNG output, the tool renders the larger canvas and crops it. An SVG
-  that you open directly in a librsvg viewer (for example through feh) can show faded borders. Browsers
-  show it correctly. Use PNG output if you see this.
-- **Grain in other renderers.** A renderer without the overlay blend shows a grey layer on top.
-- **Converters.** Only `rsvg-convert` is tested for PNG output.
-- **Multi-monitor.** No bezel or pixel-density correction. A monitor file can differ from the same area
-  of the span file in a very small number of pixels, probably from the grain. You cannot see it.
-- **`rays` and `stripes`** look harsh with many colours. Use fewer colours.
-- **Dark palettes.** With many dark colours, `mesh` is almost black and a `shape` with a gradient fill
-  fades into the background. Give the background colour and the bright colours only.
-
-## Related tools
-
-- [themer](https://github.com/themerdev/themer): themes and SVG wallpapers from a colour set.
-- [wally-rs](https://lib.rs/crates/wally-rs): a Rust wallpaper generator with named palettes.
-- [Haikei](https://haikei.app): a web tool for SVG waves, blobs and low-poly backgrounds.
-- [Trianglify](https://github.com/ivesia/trianglify): the well-known low-poly library. wallforge does not
-  use its code.
-- [Superpaper](https://pypi.org/project/superpaper/1.2.0): a multi-monitor wallpaper manager with bezel
-  and pixel-density correction.
 
 ## Contributing
 
