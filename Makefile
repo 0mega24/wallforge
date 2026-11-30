@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check check clean
+.PHONY: build test lint fmt fmt-check check clean gallery
 
 build:
 	go build -o bin/wallforge .
@@ -19,3 +19,6 @@ check: fmt-check lint test
 
 clean:
 	rm -f bin/wallforge
+
+gallery: build
+	sh docs/gallery/make.sh
