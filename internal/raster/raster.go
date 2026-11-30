@@ -4,6 +4,7 @@ package raster
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"strconv"
@@ -15,9 +16,12 @@ import (
 // converter found. It returns the style used.
 func ToPNG(draw func(full bool) (string, string, int), outPath string, w, h int, c *render.Crop) (string, error) {
 	style, svg, pad := draw(false)
-	x, y := 0, 0
+	// The crop is in picture units; the PNG is the monitor's own pixel size.
+	x, y, zoomX, zoomY := 0, 0, 1.0, 1.0
 	if c != nil {
-		x, y, w, h = c.X, c.Y, c.W, c.H
+		outW, outH := c.Out()
+		x, y, zoomX, zoomY = c.X, c.Y, float64(outW)/float64(c.W), float64(outH)/float64(c.H)
+		w, h = outW, outH
 	}
 	rsvg, _ := exec.LookPath("rsvg-convert")
 	// rsvg-convert cuts filter input at the visible area: render the full canvas, then crop.
@@ -41,8 +45,11 @@ func ToPNG(draw func(full bool) (string, string, int), outPath string, w, h int,
 
 	ws, hs := strconv.Itoa(w), strconv.Itoa(h)
 	if cropInRSVG {
+		// rsvg-convert applies the page offsets after the zoom, in output pixels.
 		return style, runTool(rsvg, "--page-width="+ws, "--page-height="+hs,
-			fmt.Sprintf("--left=-%d", pad+x), fmt.Sprintf("--top=-%d", pad+y), src, "-o", outPath)
+			fmt.Sprintf("--x-zoom=%g", zoomX), fmt.Sprintf("--y-zoom=%g", zoomY),
+			fmt.Sprintf("--left=-%g", math.Round(float64(pad+x)*zoomX)),
+			fmt.Sprintf("--top=-%g", math.Round(float64(pad+y)*zoomY)), src, "-o", outPath)
 	}
 	tools := []struct {
 		name string

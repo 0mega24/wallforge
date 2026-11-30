@@ -154,8 +154,18 @@ func DefaultOptions() Options {
 	}
 }
 
-// Crop is one monitor's area in the full picture.
-type Crop struct{ X, Y, W, H int }
+// Crop is one monitor's area in the full picture. X, Y, W and H are in picture units;
+// OutW and OutH are the pixel size of the monitor file (0: the same as W and H). They differ
+// when monitors have different DPI, and then the renderer scales the area.
+type Crop struct{ X, Y, W, H, OutW, OutH int }
+
+// Out is the pixel size of the monitor file.
+func (c Crop) Out() (int, int) {
+	if c.OutW == 0 || c.OutH == 0 {
+		return c.W, c.H
+	}
+	return c.OutW, c.OutH
+}
 
 // Build returns the style used, the SVG text and pad. With blur or feather, the
 // picture is drawn on a canvas that is larger by pad on each side, and the viewBox
@@ -205,11 +215,12 @@ func Build(style string, w, h int, pal palette.Palette, seed string, o *Options,
 		top = append(top, fmt.Sprintf(`<rect x="%d" y="%d" width="%d" height="%d" filter="url(#gr)" style="mix-blend-mode:overlay"/>`, pad, pad, w, h))
 	}
 
-	view := Crop{0, 0, w, h}
+	view := Crop{W: w, H: h}
 	if c != nil {
 		view = *c
 	}
-	box := [6]int{view.W, view.H, pad + view.X, pad + view.Y, view.W, view.H}
+	outW, outH := view.Out()
+	box := [6]int{outW, outH, pad + view.X, pad + view.Y, view.W, view.H}
 	if full {
 		box = [6]int{W, H, 0, 0, W, H}
 	}

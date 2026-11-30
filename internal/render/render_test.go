@@ -46,8 +46,8 @@ func TestStylesWellFormedAndRepeatable(t *testing.T) {
 	for _, pal := range []palette.Palette{mustPalette(t, "1e1e2e"), mustPalette(t, "1e1e2e", "f5c2e7"),
 		mustPalette(t, "141b3c", "3a2a6b", "7b3f8c", "c9507f", "f2865e", "f8c773")} {
 		for _, name := range append(StyleNames(), "random") {
-			_, a, pad := Build(name, 320, 180, pal, "7", &o, &Crop{10, 10, 100, 100}, false)
-			_, b, _ := Build(name, 320, 180, pal, "7", &o, &Crop{10, 10, 100, 100}, false)
+			_, a, pad := Build(name, 320, 180, pal, "7", &o, &Crop{X: 10, Y: 10, W: 100, H: 100}, false)
+			_, b, _ := Build(name, 320, 180, pal, "7", &o, &Crop{X: 10, Y: 10, W: 100, H: 100}, false)
 			if a != b {
 				t.Errorf("%s: same seed gave different SVG", name)
 			}
@@ -120,5 +120,15 @@ func TestSeedText(t *testing.T) {
 	for _, seed := range []string{"a--b", "<&>", ""} {
 		_, svg, _ := Build("waves", 320, 180, pal, seed, &o, nil, false)
 		checkXML(t, "seed "+seed, svg)
+	}
+}
+
+// A crop with an output size makes the renderer scale its part of the picture.
+func TestCropOutputSize(t *testing.T) {
+	o := DefaultOptions()
+	_, svg, _ := Build("waves", 400, 200, mustPalette(t, "000", "fff"), "1", &o,
+		&Crop{X: 200, W: 200, H: 200, OutW: 100, OutH: 100}, false)
+	if want := `width="100" height="100" viewBox="200 0 200 200"`; !strings.Contains(svg, want) {
+		t.Errorf("svg root lacks %s:\n%.200s", want, svg)
 	}
 }

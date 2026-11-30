@@ -109,3 +109,43 @@ func TestVersionFlag(t *testing.T) {
 		t.Errorf("--version printed %q, want \"wallforge <version>\\n\"", out.String())
 	}
 }
+
+// With @DPI, monitors are placed by physical size at the highest DPI, and each monitor
+// file keeps its own pixel size.
+func TestLayoutMonitorsDPI(t *testing.T) {
+	cases := []struct {
+		name   string
+		specs  []string
+		align  string
+		w, h   int
+		second render.Crop
+	}{
+		{"side by side, half the density", []string{"3840x2160@163", "1920x1080@81.5"}, "top",
+			7680, 2160, render.Crop{X: 3840, W: 3840, H: 2160, OutW: 1920, OutH: 1080}},
+		{"side by side, bottom aligned", []string{"3840x2160@160", "1920x1080@96"}, "bottom",
+			7040, 2160, render.Crop{X: 3840, Y: 360, W: 3200, H: 1800, OutW: 1920, OutH: 1080}},
+		{"stacked and centred, from xrandr positions", []string{"3840x2160+0+0@163", "1920x1080+960+2160@81.5"}, "top",
+			3840, 4320, render.Crop{Y: 2160, W: 3840, H: 2160, OutW: 1920, OutH: 1080}},
+	}
+	for _, c := range cases {
+		w, h, outs, err := layoutMonitors(c.specs, c.align)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if w != c.w || h != c.h || *outs[1].crop != c.second {
+			t.Errorf("%s: got %dx%d, second %+v; want %dx%d, %+v", c.name, w, h, *outs[1].crop, c.w, c.h, c.second)
+		}
+		if first := *outs[0].crop; first.W != first.OutW || first.H != first.OutH {
+			t.Errorf("%s: the highest-density monitor is scaled: %+v", c.name, first)
+		}
+	}
+	for _, bad := range [][]string{
+		{"3840x2160@163", "1920x1080"},                        // DPI on some monitors only
+		{"1920x1080+0+0@96", "1920x1080+3000+0@96"},           // a gap has no physical size
+		{"1920x1080@0"}, {"1920x1080@x"}, {"1920x1080@1e999"}, // not a density
+	} {
+		if _, _, _, err := layoutMonitors(bad, "top"); err == nil {
+			t.Errorf("layoutMonitors(%q) = nil, want error", bad)
+		}
+	}
+}

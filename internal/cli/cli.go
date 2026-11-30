@@ -31,10 +31,11 @@ Vector wallpaper generator: colours in, SVG or PNG out.
   COLOUR                   hex colours (with or without #, spaces or commas);
                            '-' reads colours from stdin
   -s, --size WxH           output resolution (default: 1920x1080)
-  -m, --monitors WxH[+X+Y] ...
+  -m, --monitors WxH[+X+Y][@DPI] ...
                            monitor resolutions from left to right: one picture across
                            all monitors, one file for each monitor and one '-span' file.
-                           Add +X+Y (as xrandr shows) to give exact positions
+                           Add +X+Y (as xrandr shows) to give exact positions, and @DPI
+                           so that shapes have the same physical size on each monitor
   --align top|center|bottom
                            --monitors without +X+Y: vertical alignment (default: top)
   -t, --style NAME         a style, random or all (default: waves)
@@ -79,7 +80,7 @@ type options struct {
 
 var (
 	sizeRE    = regexp.MustCompile(`^(\d+)[xX](\d+)$`)
-	monitorRE = regexp.MustCompile(`^(\d+)[xX](\d+)(?:\+(\d+)\+(\d+))?$`)
+	monitorRE = regexp.MustCompile(`^(\d+)[xX](\d+)(?:\+(\d+)\+(\d+))?(?:@(\d+(?:\.\d+)?))?$`)
 	placeRE   = regexp.MustCompile(`^(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$`)
 	splitRE   = regexp.MustCompile(`[,\s]+`)
 )
@@ -279,35 +280,29 @@ type output struct {
 }
 
 // layoutMonitors gives the full picture size and one output per monitor plus "-span".
+// Without @DPI, the picture is in pixels and the +X+Y positions are used as they are.
+// With @DPI, see physicalLayout.
 func layoutMonitors(specs []string, align string) (int, int, []output, error) {
-	type mon struct{ w, h, x, y int }
-	var mons []mon
-	placedCount := 0
+	var mons []monitor
+	placedCount, dpiCount := 0, 0
 	for _, item := range splitRE.Split(strings.TrimSpace(strings.Join(specs, " ")), -1) {
-		g := monitorRE.FindStringSubmatch(item)
-		if g == nil {
-			return 0, 0, nil, fmt.Errorf("bad monitor: %q (use WxH or WxH+X+Y)", item)
+		mo, placed, err := parseMonitor(item)
+		if err != nil {
+			return 0, 0, nil, err
 		}
-		var mo mon
-		var errW, errH error
-		mo.w, errW = strconv.Atoi(g[1])
-		mo.h, errH = strconv.Atoi(g[2])
-		if errW != nil || errH != nil || mo.w < 1 || mo.h < 1 {
-			return 0, 0, nil, fmt.Errorf("bad monitor: %q (use WxH or WxH+X+Y)", item)
-		}
-		if g[3] != "" {
-			var errX, errY error
-			mo.x, errX = strconv.Atoi(g[3])
-			mo.y, errY = strconv.Atoi(g[4])
-			if errX != nil || errY != nil {
-				return 0, 0, nil, fmt.Errorf("bad monitor: %q (use WxH or WxH+X+Y)", item)
-			}
+		if placed {
 			placedCount++
+		}
+		if mo.dpi > 0 {
+			dpiCount++
 		}
 		mons = append(mons, mo)
 	}
 	if placedCount != 0 && placedCount != len(mons) {
 		return 0, 0, nil, errors.New("give +X+Y for all monitors or for none")
+	}
+	if dpiCount != 0 && dpiCount != len(mons) {
+		return 0, 0, nil, errors.New("give @DPI for all monitors or for none")
 	}
 	if placedCount == 0 { // put them side by side, left to right
 		tall, x := 0, 0
@@ -326,17 +321,141 @@ func layoutMonitors(specs []string, align string) (int, int, []output, error) {
 			x += mons[i].w
 		}
 	}
-	x0, y0, x1, y1 := mons[0].x, mons[0].y, 0, 0
-	for _, mo := range mons {
-		x0, y0 = min(x0, mo.x), min(y0, mo.y)
-		x1, y1 = max(x1, mo.x+mo.w), max(y1, mo.y+mo.h)
+	// The picture area of each monitor; the same as its pixels without @DPI.
+	areas := make([]render.Crop, len(mons))
+	for i, mo := range mons {
+		areas[i] = render.Crop{X: mo.x, Y: mo.y, W: mo.w, H: mo.h}
+	}
+	if dpiCount > 0 {
+		var err error
+		if areas, err = physicalLayout(mons); err != nil {
+			return 0, 0, nil, err
+		}
+	}
+	x0, y0, x1, y1 := areas[0].X, areas[0].Y, areas[0].X, areas[0].Y
+	for _, a := range areas {
+		x0, y0 = min(x0, a.X), min(y0, a.Y)
+		x1, y1 = max(x1, a.X+a.W), max(y1, a.Y+a.H)
 	}
 	outs := make([]output, 0, len(mons)+1)
-	for i, mo := range mons {
-		outs = append(outs, output{fmt.Sprintf("-%d", i+1), &render.Crop{X: mo.x - x0, Y: mo.y - y0, W: mo.w, H: mo.h}})
+	for i, a := range areas {
+		a.X, a.Y = a.X-x0, a.Y-y0
+		if dpiCount > 0 {
+			a.OutW, a.OutH = mons[i].w, mons[i].h
+		}
+		outs = append(outs, output{fmt.Sprintf("-%d", i+1), &a})
 	}
 	return x1 - x0, y1 - y0, append(outs, output{"-span", nil}), nil
 }
+
+// monitor is one -m value: pixel size, xrandr position and density (0: not given).
+type monitor struct {
+	w, h, x, y int
+	dpi        float64
+}
+
+func parseMonitor(item string) (monitor, bool, error) {
+	bad := fmt.Errorf("bad monitor: %q (use WxH, WxH+X+Y, WxH@DPI or WxH+X+Y@DPI)", item)
+	g := monitorRE.FindStringSubmatch(item)
+	if g == nil {
+		return monitor{}, false, bad
+	}
+	var mo monitor
+	var errs [4]error
+	mo.w, errs[0] = strconv.Atoi(g[1])
+	mo.h, errs[1] = strconv.Atoi(g[2])
+	placed := g[3] != ""
+	if placed {
+		mo.x, errs[2] = strconv.Atoi(g[3])
+		mo.y, errs[3] = strconv.Atoi(g[4])
+	}
+	if errors.Join(errs[:]...) != nil || mo.w < 1 || mo.h < 1 {
+		return monitor{}, false, bad
+	}
+	if g[5] != "" {
+		dpi, err := finite(g[5])
+		if err != nil || dpi <= 0 {
+			return monitor{}, false, bad
+		}
+		mo.dpi = dpi
+	}
+	return mo, placed, nil
+}
+
+// physicalLayout places the monitors by physical size, in pixels of the highest DPI, so a
+// shape has the same size on each monitor. Monitors that touch in the xrandr layout touch
+// here too; top, bottom, left, right and centred alignment stay. Other offsets along an edge
+// are measured in the pixels of the monitor that is already placed.
+func physicalLayout(mons []monitor) ([]render.Crop, error) {
+	ref := 0.0
+	for _, mo := range mons {
+		ref = max(ref, mo.dpi)
+	}
+	areas := make([]render.Crop, len(mons))
+	for i, mo := range mons {
+		areas[i].W = int(math.Round(float64(mo.w) * ref / mo.dpi))
+		areas[i].H = int(math.Round(float64(mo.h) * ref / mo.dpi))
+	}
+	placed := make([]bool, len(mons))
+	placed[0] = true
+	queue := []int{0}
+	for len(queue) > 0 {
+		p := queue[0]
+		queue = queue[1:]
+		mp, ap := mons[p], areas[p]
+		scale := ref / mp.dpi
+		for q, mq := range mons {
+			if placed[q] {
+				continue
+			}
+			aq := &areas[q]
+			overlapY := mq.y < mp.y+mp.h && mp.y < mq.y+mq.h
+			overlapX := mq.x < mp.x+mp.w && mp.x < mq.x+mq.w
+			switch {
+			case overlapY && mq.x == mp.x+mp.w: // right of p
+				aq.X = ap.X + ap.W
+				aq.Y = alongEdge(mp.y, mp.h, mq.y, mq.h, ap.Y, ap.H, aq.H, scale)
+			case overlapY && mq.x+mq.w == mp.x: // left of p
+				aq.X = ap.X - aq.W
+				aq.Y = alongEdge(mp.y, mp.h, mq.y, mq.h, ap.Y, ap.H, aq.H, scale)
+			case overlapX && mq.y == mp.y+mp.h: // below p
+				aq.Y = ap.Y + ap.H
+				aq.X = alongEdge(mp.x, mp.w, mq.x, mq.w, ap.X, ap.W, aq.W, scale)
+			case overlapX && mq.y+mq.h == mp.y: // above p
+				aq.Y = ap.Y - aq.H
+				aq.X = alongEdge(mp.x, mp.w, mq.x, mq.w, ap.X, ap.W, aq.W, scale)
+			default:
+				continue
+			}
+			placed[q] = true
+			queue = append(queue, q)
+		}
+	}
+	for i, ok := range placed {
+		if !ok {
+			return nil, fmt.Errorf("monitor %d does not touch another monitor; with @DPI the "+
+				"monitors must touch, because a gap in pixels has no physical size", i+1)
+		}
+	}
+	return areas, nil
+}
+
+// alongEdge gives q's physical start along the edge it shares with p, from the pixel starts
+// and lengths (ps, pl, qs, ql) and p's physical start and both physical lengths.
+func alongEdge(ps, pl, qs, ql, pStart, pLen, qLen int, scale float64) int {
+	switch {
+	case qs == ps:
+		return pStart
+	case qs+ql == ps+pl:
+		return pStart + pLen - qLen
+	case abs(2*qs+ql-(2*ps+pl)) <= 1: // centred; the side by side layout rounds the gap down
+		return pStart + (pLen-qLen)/2
+	default:
+		return pStart + int(math.Round(float64(qs-ps)*scale))
+	}
+}
+
+func abs(v int) int { return max(v, -v) }
 
 // readColors parses the colour arguments; "-" reads every hex value in stdin.
 func readColors(args []string, stdin io.Reader) ([]golor.Color, error) {
@@ -443,7 +562,7 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 			}
 			cw, ch := w, h
 			if out.crop != nil {
-				cw, ch = out.crop.W, out.crop.H
+				cw, ch = out.crop.Out()
 			}
 			fmt.Fprintf(stdout, "%s  %dx%d  style=%s  seed=%s\n", path, cw, ch, used, seed)
 		}
