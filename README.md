@@ -1,9 +1,9 @@
-# wallgen
+# wallforge
 
 A vector wallpaper generator. You give it a set of colours and a resolution.
 It gives you an SVG file (true vector) or a PNG file at that resolution.
 
-- One Python file. No Python packages are necessary.
+- One Go binary. Colour maths from [golor](https://github.com/0mega24/golor).
 - 14 styles and 11 single shapes.
 - 4 effects: feather, blur, vignette and grain.
 - Multi-monitor mode: one seamless picture across monitors of different sizes.
@@ -33,24 +33,24 @@ It gives you an SVG file (true vector) or a PNG file at that resolution.
 
 ```sh
 # A 4K SVG with layered waves
-./wallgen.py 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -s 3840x2160 -o wall.svg
+wallforge 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -s 3840x2160 -o wall.svg
 
 # A PNG in a different style
-./wallgen.py 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -s 2560x1440 -t scene -o wall.png
+wallforge 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -s 2560x1440 -t scene -o wall.png
 
 # Colours from a file, all styles at once
-./wallgen.py - -t all -o out/wall.png < palettes/dusk.txt
+wallforge - -t all -o out/wall.png < palettes/dusk.txt
 
 # One picture across two monitors
-./wallgen.py - -m 2560x1440 1920x1080 -t lowpoly -o wall.png < palettes/nord.txt
+wallforge - -m 2560x1440 1920x1080 -t lowpoly -o wall.png < palettes/nord.txt
 ```
 
 ## Requirements
 
 | Output | What you need |
 |---|---|
-| SVG | Python 3 only. Tested with Python 3.13. |
-| PNG | Python 3 and one SVG converter (see below). |
+| SVG | The `wallforge` binary only. |
+| PNG | The binary and one SVG converter (see below). |
 
 For PNG output, the tool uses the first converter that it finds, in this order:
 
@@ -58,12 +58,12 @@ For PNG output, the tool uses the first converter that it finds, in this order:
 2. `resvg`
 3. `inkscape`
 4. `magick` (ImageMagick 7)
-5. The Python module `cairosvg`
 
 Only `rsvg-convert` is tested. The other converters get the same SVG, but
 their results are not checked.
 
-On NixOS: `nix-shell -p python3 librsvg`.
+Build: `make build` (writes `bin/wallforge`), or `go install github.com/0mega24/wallforge@latest`.
+On NixOS: `nix-shell -p go librsvg`.
 
 ## Colours
 
@@ -144,7 +144,7 @@ Notes on the styles:
 `-t shape` puts one shape on a plain background.
 
 ```sh
-./wallgen.py 1e1e2e 89b4fa cba6f7 f5c2e7 -t shape --shape moon -o moon.png
+wallforge 1e1e2e 89b4fa cba6f7 f5c2e7 -t shape --shape moon -o moon.png
 ```
 
 ![The 11 shapes, shown on a three-monitor layout](examples/shapes-multi-monitor.png)
@@ -199,7 +199,7 @@ next.
 ![One picture on three monitors of different sizes](examples/multi-monitor.png)
 
 ```sh
-./wallgen.py - -m 2560x1440 1920x1080 1080x1920 -t scene -o wall.png < palettes/dusk.txt
+wallforge - -m 2560x1440 1920x1080 1080x1920 -t scene -o wall.png < palettes/dusk.txt
 ```
 
 This writes:
@@ -217,7 +217,7 @@ values that `xrandr` shows. Give the position for all monitors or for none.
 
 ```sh
 # Two 4K monitors side by side, and a 2560x1440 monitor below the left one
-./wallgen.py - -m 3840x2160+0+0 3840x2160+3840+0 2560x1440+640+2160 \
+wallforge - -m 3840x2160+0+0 3840x2160+3840+0 2560x1440+640+2160 \
     -t scene --horizon 46 -o wall.png < palettes/kanagawa-mono.txt
 ```
 
@@ -240,6 +240,8 @@ Notes:
 
 ## Seeds
 
+- Seeds from the Python `wallgen` give different pictures in wallforge (the
+  random number generator is different).
 - `--seed TEXT` makes the picture repeatable. The seed can be a number or a word.
 - Without `--seed`, the tool uses a random number and prints it.
 - Each style uses the seed in a different way. Thus one seed gives 14
@@ -254,7 +256,7 @@ Notes:
 ## Option reference
 
 ```
-wallgen.py [options] COLOUR [COLOUR ...]
+wallforge [options] COLOUR [COLOUR ...]
 ```
 
 **General**
@@ -300,28 +302,28 @@ wallgen.py [options] COLOUR [COLOUR ...]
 
 ```sh
 # Dusk landscape, soft edges, light vignette
-./wallgen.py - -s 3840x2160 -t scene --feather 0.15 --vignette 0.3 -o dusk.png < palettes/dusk.txt
+wallforge - -s 3840x2160 -t scene --feather 0.15 --vignette 0.3 -o dusk.png < palettes/dusk.txt
 
 # Soft abstract background with film grain
-./wallgen.py - -s 3840x2160 -t mesh --grain 0.12 -o mesh.png < palettes/rose-pine.txt
+wallforge - -s 3840x2160 -t mesh --grain 0.12 -o mesh.png < palettes/rose-pine.txt
 
 # Moon on a dark background
-./wallgen.py 1e1e2e 89b4fa cba6f7 f5c2e7 -t shape --shape moon --feather 0.2 --vignette -o moon.png
+wallforge 1e1e2e 89b4fa cba6f7 f5c2e7 -t shape --shape moon --feather 0.2 --vignette -o moon.png
 
 # Nested hexagons
-./wallgen.py - -t shape --shape hexagon --nest 4 --shape-size 62 --feather 0.5 -o hex.png < palettes/glacier.txt
+wallforge - -t shape --shape hexagon --nest 4 --shape-size 62 --feather 0.5 -o hex.png < palettes/glacier.txt
 
 # A flag as colour bands on a shape (first colour is the background)
-./wallgen.py 20222c 5bcefa f5a9b8 ffffff f5a9b8 5bcefa -t shape --shape circle --fill bands -o flag.png
+wallforge 20222c 5bcefa f5a9b8 ffffff f5a9b8 5bcefa -t shape --shape circle --fill bands -o flag.png
 
 # Wave layers that come from the left side
-./wallgen.py - -t waves --dir left -o side.png < palettes/nord.txt
+wallforge - -t waves --dir left -o side.png < palettes/nord.txt
 
 # Try many seeds, then keep the one you like
-for s in 1 2 3 4 5 6; do ./wallgen.py - -t blobs --seed $s -o try/blobs-$s.png < palettes/dracula.txt; done
+for s in 1 2 3 4 5 6; do wallforge - -t blobs --seed $s -o try/blobs-$s.png < palettes/dracula.txt; done
 
 # All styles for a palette, as SVG
-./wallgen.py - -t all -o svg/wall.svg < palettes/tokyo-night.txt
+wallforge - -t all -o svg/wall.svg < palettes/tokyo-night.txt
 ```
 
 ## Palette files
@@ -354,7 +356,7 @@ Notes:
   rectangles. The PNG is a render of that SVG at the output size.
 - **Smooth curves.** Waves and blobs are Catmull-Rom splines, written as
   cubic Bezier curves.
-- **Colour.** The tool converts the colours to OKLab, mixes them there, and
+- **Colour.** The tool uses golor to convert the colours to OKLab, mixes them there, and
   converts back to sRGB. Gradients get more colour stops so that a normal sRGB
   renderer shows the OKLab mix.
 - **No seams.** Triangles in `lowpoly` have a thin outline in their fill
@@ -367,9 +369,9 @@ Notes:
 - **Multi-monitor.** The tool builds one picture for the full layout. Each
   monitor file is a different view box on the same picture.
 
-To add a style, write a function `style_name(w, h, pal, rng, opts)` that
-returns a list of SVG strings, and add it to the `STYLES` table in
-`wallgen.py`. Put the marker `F` in a shape tag where the feather filter can go.
+To add a style, write a `styleFn` in `styles.go` that returns a list of SVG
+strings, and add it to the `styles` table. Put `featherMark` in a shape tag
+where the feather filter can go.
 
 ## Known limits
 
@@ -403,6 +405,6 @@ returns a list of SVG strings, and add it to the `STYLES` table in
 - [Haikei](https://haikei.app): a web tool for SVG waves, blobs and low-poly
   backgrounds.
 - [Trianglify](https://github.com/ivesia/trianglify): the well-known low-poly
-  library. wallgen does not use its code.
+  library. wallforge does not use its code.
 - [Superpaper](https://pypi.org/project/superpaper/1.2.0): a multi-monitor
   wallpaper manager with bezel and pixel-density correction.
