@@ -115,7 +115,10 @@ func styleLowpoly(w, h float64, pal palette, r rng, o *options) []string {
 			}
 		}
 	}
-	ang := r.uniform(0, 2*math.Pi)
+	ang := r.uniform(0, 2*math.Pi) // always drawn, so the layout stays the same for a seed
+	if o.angle != nil {
+		ang = *o.angle * math.Pi / 180
+	}
 	ux, uy := math.Cos(ang), math.Sin(ang)
 	span := math.Abs(ux)*w + math.Abs(uy)*h
 	out := []string{`<g stroke-width="1" stroke-linejoin="round">`}

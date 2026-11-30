@@ -48,7 +48,7 @@ shape options:
   --layers N               number of layers, bands, rings or rays
   --density N              lowpoly/tiles: cells; blobs/dots/mesh: number of shapes;
                            scene: number of stars
-  --angle DEG              angle in degrees (stripes, gradient, shape fill)
+  --angle DEG              angle in degrees (stripes, gradient, lowpoly, shape fill)
   --horizon PCT            style 'scene': horizon height, percentage from the top
   --dir SIDE               waves/peaks: bottom, top, left, right or random (default: bottom)
   --shape NAME             style 'shape': which shape, or random (default: random)

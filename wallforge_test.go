@@ -6,7 +6,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -146,5 +148,26 @@ func TestRunWritesFiles(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "sub", "w-scene-2.svg")); err != nil {
 		t.Error(err)
+	}
+}
+
+// --angle turns the lowpoly gradient but keeps the triangles for the same seed.
+func TestLowpolyAngle(t *testing.T) {
+	pal := mustPalette(t, "000000", "ffffff")
+	render := func(deg float64) string {
+		o, err := parseArgs([]string{"x", "--angle", strconv.FormatFloat(deg, 'f', -1, 64)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, svg, _ := buildSVG("lowpoly", 320, 180, pal, "1", o, nil, false)
+		return svg
+	}
+	points := regexp.MustCompile(`points="[^"]*"`)
+	a, b := render(0), render(180)
+	if a == b {
+		t.Error("--angle 0 and 180 gave the same lowpoly")
+	}
+	if !slices.Equal(points.FindAllString(a, -1), points.FindAllString(b, -1)) {
+		t.Error("--angle changed the triangles")
 	}
 }
