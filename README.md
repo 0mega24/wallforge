@@ -5,15 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="#why-wallforge"><img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-ca9561?style=flat-square&labelColor=141126"></a>
+  <a href="#gallery"><img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-ca9561?style=flat-square&labelColor=141126"></a>
   <a href="go.mod"><img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-72bbdf?style=flat-square&logo=go&logoColor=white&labelColor=141126"></a>
   <a href="https://github.com/0mega24/golor"><img alt="colour: golor" src="https://img.shields.io/badge/colour-golor-529cbe?style=flat-square&labelColor=141126"></a>
   <a href="#license"><img alt="license: none yet" src="https://img.shields.io/badge/license-none%20yet-68949d?style=flat-square&labelColor=141126"></a>
 </p>
 
 <p align="center">
-  <a href="#why-wallforge">Why wallforge</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#gallery">Gallery</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#install">Install</a>
@@ -34,52 +32,95 @@
 > effects work. Seeds from `wallgen` give different pictures in wallforge, because the random number
 > generator is different.
 
-## Why wallforge
-
-Most wallpaper generators are web tools, or they make one kind of picture, or they ignore your theme.
-wallforge starts from the palette that you already use and stays on the command line.
-
-- **Your colours, mixed well.** All mixes happen in OKLab through [golor](https://github.com/0mega24/golor).
-  Two bright colours blend without a grey or muddy middle.
-- **True vector.** The SVG is a small set of paths, circles and rectangles. PNG is a render of that SVG
-  at the exact output size.
-- **One picture, many monitors.** `-m` builds one picture for the full layout, then cuts one file for
-  each monitor. Different sizes and `xrandr` positions are fine.
-- **Repeatable.** The same seed and options give the same picture. Change only the palette and keep the
-  layout.
-- **One binary.** SVG output needs nothing else. PNG output needs one SVG converter.
-
 ## Gallery
 
-All 14 styles in the `dusk` palette:
+Every picture here comes from `make gallery` ([docs/gallery/make.sh](docs/gallery/make.sh)). The colours
+come from eight wallpapers.
 
-<p align="center">
-  <img alt="A grid of 14 wallpapers in dark blue, violet, pink, orange and yellow: waves, peaks, scene, lowpoly, contours, rings, rays, stripes, tiles, gradient, mesh, blobs, dots and shape" src="examples/styles.png" width="100%">
-</p>
+### Palettes
 
-One `scene` across three monitors of different sizes:
+Each palette is the output of `golor palette WALLPAPER -n 7 --algorithm kmeans`
+([golor](https://github.com/0mega24/golor)), sorted from dark to light, without near duplicates.
 
-<p align="center">
-  <img alt="A landscape with a sky gradient, a sun and layered hills, split across a large, a small and a portrait monitor" src="examples/multi-monitor.png" width="100%">
-</p>
+| Palette | Colours | From a wallpaper of |
+|---|---|---|
+| [`forest`](palettes/forest.txt) | <img alt="forest colours" src="docs/gallery/palette-forest.svg" height="18"> | A blue forest at night |
+| [`nightcat`](palettes/nightcat.txt) | <img alt="nightcat colours" src="docs/gallery/palette-nightcat.svg" height="18"> | A cat on a city balcony at night |
+| [`sunset`](palettes/sunset.txt) | <img alt="sunset colours" src="docs/gallery/palette-sunset.svg" height="18"> | A red sunset over a city |
+| [`dawn`](palettes/dawn.txt) | <img alt="dawn colours" src="docs/gallery/palette-dawn.svg" height="18"> | Pink dawn over mountains |
+| [`emerald`](palettes/emerald.txt) | <img alt="emerald colours" src="docs/gallery/palette-emerald.svg" height="18"> | A green fairy-tale city under a rainbow |
+| [`ridge`](palettes/ridge.txt) | <img alt="ridge colours" src="docs/gallery/palette-ridge.svg" height="18"> | An orange ridge in silhouette |
+| [`mono`](palettes/mono.txt) | <img alt="mono colours" src="docs/gallery/palette-mono.svg" height="18"> | A grey city in black and white |
+| [`neon`](palettes/neon.txt) | <img alt="neon colours" src="docs/gallery/palette-neon.svg" height="18"> | Teal and red character art |
 
-The 11 single shapes on a three-monitor layout:
+### Styles
 
-<p align="center">
-  <img alt="Circle, ring, blob, triangle, square, diamond, hexagon, star, moon, arch and sunrise, each on a plain background" src="examples/shapes-multi-monitor.png" width="100%">
-</p>
+<table>
+  <tr>
+    <td align="center"><img alt="waves style: layers with smooth wave edges, in the sunset palette" src="docs/gallery/style-waves.png" width="260"><br><code>waves</code> · sunset</td>
+    <td align="center"><img alt="peaks style: layers with jagged edges, in the ridge palette" src="docs/gallery/style-peaks.png" width="260"><br><code>peaks</code> · ridge</td>
+    <td align="center"><img alt="scene style: sky, sun, stars and hills, in the dawn palette" src="docs/gallery/style-scene.png" width="260"><br><code>scene</code> · dawn</td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="lowpoly style: triangles with a colour gradient, in the forest palette" src="docs/gallery/style-lowpoly.png" width="260"><br><code>lowpoly</code> · forest</td>
+    <td align="center"><img alt="contours style: one shape in rings, as on a map, in the nightcat palette" src="docs/gallery/style-contours.png" width="260"><br><code>contours</code> · nightcat</td>
+    <td align="center"><img alt="rings style: concentric circles, in the neon palette" src="docs/gallery/style-rings.png" width="260"><br><code>rings</code> · neon</td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="rays style: wedges from one point, in the sunset palette" src="docs/gallery/style-rays.png" width="260"><br><code>rays</code> · sunset</td>
+    <td align="center"><img alt="stripes style: bands at an angle, in the dawn palette" src="docs/gallery/style-stripes.png" width="260"><br><code>stripes</code> · dawn</td>
+    <td align="center"><img alt="tiles style: grid of geometric tiles, in the emerald palette" src="docs/gallery/style-tiles.png" width="260"><br><code>tiles</code> · emerald</td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="gradient style: linear or radial gradient, in the sunset palette" src="docs/gallery/style-gradient.png" width="260"><br><code>gradient</code> · sunset</td>
+    <td align="center"><img alt="mesh style: soft colour areas with a blur, in the forest palette" src="docs/gallery/style-mesh.png" width="260"><br><code>mesh</code> · forest</td>
+    <td align="center"><img alt="blobs style: irregular shapes, in the emerald palette" src="docs/gallery/style-blobs.png" width="260"><br><code>blobs</code> · emerald</td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="dots style: circles of different sizes, in the neon palette" src="docs/gallery/style-dots.png" width="260"><br><code>dots</code> · neon</td>
+    <td align="center"><img alt="shape style: one shape: here the moon, in the mono palette" src="docs/gallery/style-shape.png" width="260"><br><code>shape</code> · mono</td>
+  </tr>
+</table>
 
-The four effects on the same picture:
+### Shapes
 
-<p align="center">
-  <img alt="The same picture without effects, then with feather, blur, vignette and grain" src="examples/effects.png" width="100%">
-</p>
+`-t shape --shape NAME`, with the default gradient fill:
 
-Six palettes on six layouts:
+<table>
+  <tr>
+    <td align="center"><img alt="A circle with a gradient fill in the sunset palette" src="docs/gallery/shape-circle.png" width="190"><br><code>circle</code></td>
+    <td align="center"><img alt="A ring with a gradient fill in the neon palette" src="docs/gallery/shape-ring.png" width="190"><br><code>ring</code></td>
+    <td align="center"><img alt="A blob with a gradient fill in the emerald palette" src="docs/gallery/shape-blob.png" width="190"><br><code>blob</code></td>
+    <td align="center"><img alt="A triangle with a gradient fill in the ridge palette" src="docs/gallery/shape-triangle.png" width="190"><br><code>triangle</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="A square with a gradient fill in the dawn palette" src="docs/gallery/shape-square.png" width="190"><br><code>square</code></td>
+    <td align="center"><img alt="A diamond with a gradient fill in the forest palette" src="docs/gallery/shape-diamond.png" width="190"><br><code>diamond</code></td>
+    <td align="center"><img alt="A hexagon with a gradient fill in the emerald palette" src="docs/gallery/shape-hexagon.png" width="190"><br><code>hexagon</code></td>
+    <td align="center"><img alt="A star with a gradient fill in the sunset palette" src="docs/gallery/shape-star.png" width="190"><br><code>star</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="A moon with a gradient fill in the mono palette" src="docs/gallery/shape-moon.png" width="190"><br><code>moon</code></td>
+    <td align="center"><img alt="A arch with a gradient fill in the dawn palette" src="docs/gallery/shape-arch.png" width="190"><br><code>arch</code></td>
+    <td align="center"><img alt="A sunrise with a gradient fill in the ridge palette" src="docs/gallery/shape-sunrise.png" width="190"><br><code>sunrise</code></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img alt="Six wallpapers, each in a different palette and monitor layout" src="examples/themes-and-layouts.png" width="100%">
-</p>
+### Effects
+
+The same seed with each effect. Feather and blur draw on a larger canvas, so the layout moves a little.
+
+<table>
+  <tr>
+    <td align="center"><img alt="Blobs without effects" src="docs/gallery/effect-none.png" width="260"><br>no effect</td>
+    <td align="center"><img alt="Blobs with soft edges" src="docs/gallery/effect-feather.png" width="260"><br><code>--feather 1.2</code></td>
+    <td align="center"><img alt="Blobs with a blur on the full picture" src="docs/gallery/effect-blur.png" width="260"><br><code>--blur 1.5</code></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="Blobs with dark edges" src="docs/gallery/effect-vignette.png" width="260"><br><code>--vignette 0.9</code></td>
+    <td align="center"><img alt="Blobs with a noise texture" src="docs/gallery/effect-grain.png" width="260"><br><code>--grain 0.5</code></td>
+  </tr>
+</table>
 
 ## Install
 
@@ -169,7 +210,7 @@ Select a style with `-t`. `-t random` selects one from the seed. `-t all` makes 
 | `waves` | Layers with smooth wave edges | `--layers`, `--dir` | yes |
 | `peaks` | Layers with jagged edges | `--layers`, `--dir` | yes |
 | `scene` | Sky gradient, sun or moon, stars, layered hills | `--horizon`, `--layers`, `--density` (stars) | yes |
-| `lowpoly` | Triangles with a colour gradient | `--density` (cells on the long side) | no |
+| `lowpoly` | Triangles with a colour gradient | `--density` (cells on the long side), `--angle` | no |
 | `contours` | One irregular shape in rings, as on a map | `--layers` | yes |
 | `rings` | Concentric circles from a random point | `--layers` | yes |
 | `rays` | Wedges from one point | `--layers` | yes |
@@ -245,6 +286,19 @@ wallforge - -m 2560x1440 1920x1080 1080x1920 -t scene -o wall.png < palettes/dus
 This writes `wall-1.png`, `wall-2.png` and `wall-3.png` (one for each monitor, in the order that you
 gave), and `wall-span.png` (the full picture).
 
+`-m 1280x720 960x540 540x960 --align bottom -t scene` in the `nightcat` palette:
+
+<table>
+  <tr>
+    <td valign="bottom"><img alt="Monitor 1: the left part of a dusk landscape with an orange sun" src="docs/gallery/monitor-1.png" width="320"></td>
+    <td valign="bottom"><img alt="Monitor 2: the middle part of the landscape" src="docs/gallery/monitor-2.png" width="240"></td>
+    <td valign="bottom"><img alt="Monitor 3: the right part, in portrait" src="docs/gallery/monitor-3.png" width="135"></td>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><img alt="The span file: the full landscape across all three monitors" src="docs/gallery/monitor-span.png" width="700"><br><code>wall-span.png</code></td>
+  </tr>
+</table>
+
 | Layout | How | Example |
 |---|---|---|
 | Simple | Resolutions from left to right. `--align top\|center\|bottom` sets the vertical position of the smaller monitors (default `top`, as xrandr) | `-m 2560x1440 1920x1080` |
@@ -289,7 +343,7 @@ wallforge [options] COLOUR [COLOUR ...]
 | `--grain [0-1]` | `0` | Noise texture |
 | `--layers N` | by style | Number of layers, bands, rings or rays |
 | `--density N` | by style | `lowpoly`, `tiles`: cells. `blobs`, `dots`, `mesh`: shapes. `scene`: stars |
-| `--angle DEG` | by style | Angle for `stripes`, `gradient` and the `shape` fill |
+| `--angle DEG` | by style | Angle for `stripes`, `gradient`, `lowpoly` and the `shape` fill |
 | `--horizon PCT` | random, 50 to 66 | `scene`: horizon height from the top |
 | `--dir SIDE` | `bottom` | `waves`, `peaks`: `bottom`, `top`, `left`, `right` or `random` |
 | `--shape NAME` | `random` | `shape`: which shape |
@@ -333,7 +387,7 @@ wallforge - -m 3840x2160+0+0 3840x2160+3840+0 2560x1440+640+2160 \
 <details>
 <summary><b>Palette files</b></summary>
 
-The `palettes/` folder has 12 example palettes, one hex value on each line.
+The `palettes/` folder has 20 example palettes, one hex value on each line.
 
 | File | Colours |
 |---|---|
@@ -344,7 +398,8 @@ The `palettes/` folder has 12 example palettes, one hex value on each line.
 | `catppuccin-mocha.txt` | Three dark colours, then blue, lavender, mauve and pink |
 | `nord.txt`, `tokyo-night.txt`, `gruvbox.txt`, `rose-pine.txt`, `everforest.txt`, `dracula.txt`, `solarized-dark.txt` | A selection from each theme |
 
-- `dusk`, `ember` and `glacier` are original palettes.
+- `dusk`, `ember` and `glacier` are original palettes. The eight [gallery palettes](#palettes) come
+  from wallpapers.
 - The other files are selections from public themes, not the full themes. Most of the hex values are
   from memory. Compare them with the official palette if the exact values are important to you.
 - **A palette file must contain only hex values.** Words such as `facade`, `decade`, `bad` or `add` look
@@ -358,6 +413,7 @@ The `palettes/` folder has 12 example palettes, one hex value on each line.
 make build       # ./bin/wallforge
 make test        # go test with the race detector
 make check       # gofmt check, go vet and tests: the merge check
+make gallery     # render the README pictures again
 ```
 
 The tests compare the OKLab mixes with values from the Python `wallgen`, check that every style gives
