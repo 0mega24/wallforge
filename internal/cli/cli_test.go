@@ -99,3 +99,13 @@ func TestSeedText(t *testing.T) {
 		}
 	}
 }
+
+func TestVersionFlag(t *testing.T) {
+	var out bytes.Buffer
+	if err := Run([]string{"--version"}, nil, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(out.String(), "wallforge ") || !strings.HasSuffix(out.String(), "\n") {
+		t.Errorf("--version printed %q, want \"wallforge <version>\\n\"", out.String())
+	}
+}

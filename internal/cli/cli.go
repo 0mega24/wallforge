@@ -21,6 +21,7 @@ import (
 	"github.com/0mega24/wallforge/internal/palette"
 	"github.com/0mega24/wallforge/internal/raster"
 	"github.com/0mega24/wallforge/internal/render"
+	"github.com/0mega24/wallforge/internal/version"
 )
 
 const usage = `usage: wallforge [options] COLOUR [COLOUR ...]
@@ -41,6 +42,7 @@ Vector wallpaper generator: colours in, SVG or PNG out.
   --seed TEXT              same seed gives the same image (default: random)
   --sort                   sort colours from dark to light
   -h, --help               show this help
+  --version                show the version
 
 effects (sizes are a percentage of the short side):
   --feather PCT            soft edge on each shape, for example 1.5
@@ -67,11 +69,11 @@ shape options:
 
 // options holds the parsed command line.
 type options struct {
-	colors                     []string
-	w, h                       int
-	monitors                   []string
-	align, style, output, seed string
-	sort, help, seedSet        bool
+	colors                       []string
+	w, h                         int
+	monitors                     []string
+	align, style, output, seed   string
+	sort, help, seedSet, version bool
 	render.Options
 }
 
@@ -133,6 +135,8 @@ func parseArgs(args []string) (*options, error) {
 		switch name {
 		case "-h", "--help":
 			o.help = true
+		case "--version":
+			o.version = true
 		case "--sort":
 			o.sort = true
 		case "-m", "--monitors":
@@ -208,7 +212,7 @@ func parseArgs(args []string) (*options, error) {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 	}
-	if o.help {
+	if o.help || o.version {
 		return o, nil
 	}
 
@@ -370,6 +374,10 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	}
 	if o.help {
 		_, err := io.WriteString(stdout, usage)
+		return err
+	}
+	if o.version {
+		_, err := fmt.Fprintln(stdout, "wallforge", version.String())
 		return err
 	}
 	cols, err := readColors(o.colors, stdin)
