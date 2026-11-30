@@ -77,11 +77,16 @@ fmt-check: ## Fail if any file needs formatting
 	git ls-files -z '*.nix' | xargs -0r $(DEV) nixfmt --check
 
 .PHONY: lint
-lint: vet ## Run all linters
+lint: vet lint-actions ## Run all linters
 
 .PHONY: vet
 vet: ## Run go vet
 	$(DEV) $(GO) vet ./...
+
+.PHONY: lint-actions
+lint-actions: ## actionlint (syntax) and zizmor (security) on the workflows
+	$(DEV) actionlint
+	$(DEV) zizmor --offline --quiet .github/workflows
 
 ##@ Tests
 .PHONY: test
