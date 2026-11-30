@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -66,7 +67,7 @@ type options struct {
 	w, h                           int
 	monitors                       []string
 	align, style, output, seed     string
-	sort, help                     bool
+	sort, help, seedSet            bool
 	feather, blur, vignette, grain float64
 	vignetteColor                  string
 	layers, density, nest          int
@@ -127,10 +128,10 @@ func parseArgs(args []string) (*options, error) {
 		// optional reads a value only if the next argument is a number.
 		optional := func(def float64) (float64, error) {
 			if hasInline {
-				return strconv.ParseFloat(inline, 64)
+				return finite(inline)
 			}
 			if i+1 < len(args) {
-				if v, err := strconv.ParseFloat(args[i+1], 64); err == nil {
+				if v, err := finite(args[i+1]); err == nil {
 					i++
 					return v, nil
 				}
@@ -169,6 +170,7 @@ func parseArgs(args []string) (*options, error) {
 			o.output, err = value()
 		case "--seed":
 			o.seed, err = value()
+			o.seedSet = true
 		case "--vignette-color":
 			vigColor, err = value()
 		case "--dir":
@@ -182,7 +184,7 @@ func parseArgs(args []string) (*options, error) {
 		case "--feather", "--blur", "--angle", "--horizon", "--shape-size":
 			if s, err = value(); err == nil {
 				var v float64
-				v, err = strconv.ParseFloat(s, 64)
+				v, err = finite(s)
 				switch name {
 				case "--feather":
 					o.feather = v
@@ -224,9 +226,10 @@ func parseArgs(args []string) (*options, error) {
 	if m == nil {
 		return nil, errors.New("size must be WIDTHxHEIGHT, for example 3840x2160")
 	}
-	o.w, _ = strconv.Atoi(m[1])
-	o.h, _ = strconv.Atoi(m[2])
-	if o.w < 1 || o.h < 1 {
+	var errW, errH error
+	o.w, errW = strconv.Atoi(m[1])
+	o.h, errH = strconv.Atoi(m[2])
+	if errW != nil || errH != nil || o.w < 1 || o.h < 1 {
 		return nil, errors.New("size must be WIDTHxHEIGHT, for example 3840x2160")
 	}
 	if o.place != "center" && o.place != "random" {
@@ -234,8 +237,12 @@ func parseArgs(args []string) (*options, error) {
 		if p == nil {
 			return nil, errors.New("--place must be center, random or X,Y")
 		}
-		o.placeX, _ = strconv.ParseFloat(p[1], 64)
-		o.placeY, _ = strconv.ParseFloat(p[2], 64)
+		var errX, errY error
+		o.placeX, errX = finite(p[1])
+		o.placeY, errY = finite(p[2])
+		if errX != nil || errY != nil {
+			return nil, errors.New("--place must be center, random or X,Y")
+		}
 	}
 	for _, c := range []error{
 		oneOf("--align", o.align, "top", "center", "bottom"),
@@ -259,6 +266,18 @@ func parseArgs(args []string) (*options, error) {
 	return o, nil
 }
 
+// finite parses a number and rejects NaN and infinity, which would give broken SVG.
+func finite(s string) (float64, error) {
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return 0, err
+	}
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, fmt.Errorf("%q is not a finite number", s)
+	}
+	return v, nil
+}
+
 // output is one file to write: a path suffix and the part of the picture it shows.
 type output struct {
 	suffix string
@@ -276,14 +295,19 @@ func layoutMonitors(specs []string, align string) (int, int, []output, error) {
 			return 0, 0, nil, fmt.Errorf("bad monitor: %q (use WxH or WxH+X+Y)", item)
 		}
 		var mo mon
-		mo.w, _ = strconv.Atoi(g[1])
-		mo.h, _ = strconv.Atoi(g[2])
-		if mo.w < 1 || mo.h < 1 {
+		var errW, errH error
+		mo.w, errW = strconv.Atoi(g[1])
+		mo.h, errH = strconv.Atoi(g[2])
+		if errW != nil || errH != nil || mo.w < 1 || mo.h < 1 {
 			return 0, 0, nil, fmt.Errorf("bad monitor: %q (use WxH or WxH+X+Y)", item)
 		}
 		if g[3] != "" {
-			mo.x, _ = strconv.Atoi(g[3])
-			mo.y, _ = strconv.Atoi(g[4])
+			var errX, errY error
+			mo.x, errX = strconv.Atoi(g[3])
+			mo.y, errY = strconv.Atoi(g[4])
+			if errX != nil || errY != nil {
+				return 0, 0, nil, fmt.Errorf("bad monitor: %q (use WxH or WxH+X+Y)", item)
+			}
 			placedCount++
 		}
 		mons = append(mons, mo)
@@ -378,7 +402,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 		}
 	}
 	seed := o.seed
-	if seed == "" {
+	if !o.seedSet {
 		seed = strconv.Itoa(rand.IntN(1_000_000))
 	}
 	ext := strings.ToLower(filepath.Ext(o.output))

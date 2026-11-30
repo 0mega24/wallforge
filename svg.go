@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/xml"
 	"fmt"
 	"hash/fnv"
 	"math"
@@ -115,6 +116,12 @@ func placed(d string, cx, cy, radius float64, fill string, rot float64, extra st
 		featherMark, num(cx), num(cy), num(rot), radius/1000, d, fill, extra)
 }
 
+func escapeXML(s string) string {
+	var b strings.Builder
+	_ = xml.EscapeText(&b, []byte(s)) // a strings.Builder never fails
+	return b.String()
+}
+
 // crop is one monitor's area in the full picture.
 type crop struct{ x, y, w, h int }
 
@@ -177,7 +184,7 @@ func buildSVG(style string, w, h int, pal palette, seed string, o *options, c *c
 	parts := []string{
 		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%d %d %d %d">`,
 			box[0], box[1], box[2], box[3], box[4], box[5]),
-		fmt.Sprintf("<!-- wallforge style=%s seed=%s -->", style, seed),
+		"<desc>wallforge style=" + style + " seed=" + escapeXML(seed) + "</desc>",
 	}
 	if len(defs) > 0 {
 		parts = append(parts, "<defs>"+strings.Join(defs, "")+"</defs>")

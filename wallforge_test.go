@@ -78,7 +78,8 @@ func TestParseArgs(t *testing.T) {
 	if o.angle == nil || *o.angle != 45 || o.density != 0 {
 		t.Errorf("angle, density = %v, %v", o.angle, o.density)
 	}
-	for _, bad := range []string{"-s 10", "--grain=2", "-t nope", "--place 1,", "--bogus", "-o"} {
+	for _, bad := range []string{"-s 10", "--grain=2", "-t nope", "--place 1,", "--bogus", "-o",
+		"--feather nan", "--blur inf", "--vignette=nan", "--angle -inf", "-s 99999999999999999999x10"} {
 		if _, err := parseArgs(append([]string{"abc"}, strings.Fields(bad)...)); err == nil {
 			t.Errorf("parseArgs(%q) = nil, want error", bad)
 		}
@@ -99,6 +100,9 @@ func TestLayoutMonitors(t *testing.T) {
 	}
 	if _, _, _, err := layoutMonitors([]string{"1920x1080+0+0", "1920x1080"}, "top"); err == nil {
 		t.Error("mixed positions: want error")
+	}
+	if _, _, _, err := layoutMonitors([]string{"99999999999999999999x10"}, "top"); err == nil {
+		t.Error("overflowing monitor size: want error")
 	}
 }
 
@@ -207,6 +211,33 @@ func TestManyColours(t *testing.T) {
 	for _, name := range styleNames() {
 		if _, svg, _ := buildSVG(name, 320, 180, pal, "1", o, nil, false); !strings.Contains(svg, "</svg>") {
 			t.Errorf("%s: no SVG end tag", name)
+		}
+	}
+}
+
+// Any seed text gives well-formed SVG, and an empty seed is a seed, not "random".
+func TestSeedText(t *testing.T) {
+	dir := t.TempDir()
+	for _, seed := range []string{"a--b", "<&>", ""} {
+		var out bytes.Buffer
+		path := filepath.Join(dir, "w.svg")
+		if err := run([]string{"000", "fff", "--seed", seed, "-o", path}, nil, &out); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasSuffix(strings.TrimSpace(out.String()), "seed="+seed) {
+			t.Errorf("seed %q: printed %q", seed, out.String())
+		}
+		svg, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := xml.NewDecoder(bytes.NewReader(svg))
+		for {
+			if _, err := d.Token(); err == io.EOF {
+				break
+			} else if err != nil {
+				t.Fatalf("seed %q: bad XML: %v", seed, err)
+			}
 		}
 	}
 }
