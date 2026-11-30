@@ -228,7 +228,7 @@ func styleRays(w, h float64, pal palette, r rng, o *options) []string {
 	cx := w * r.uniform(0, 1)
 	cy := h * pick(r, r.uniform(0.3, 0.7), 1.05)
 	far := 2 * math.Hypot(w, h)
-	count := orDefault(o.layers, 2*r.between(max(4, len(pal)), 14))
+	count := orDefault(o.layers, 2*r.between(max(4, len(pal)), max(14, len(pal))))
 	off := r.uniform(0, 2*math.Pi)
 	out := []string{rect(w, h, pal.hex(0))}
 	for i := range count {

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/xml"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -189,5 +190,23 @@ func TestShapesDiffer(t *testing.T) {
 			t.Errorf("shape %s draws the same path as %s", s, prev)
 		}
 		seen[d] = s
+	}
+}
+
+// Palettes with more colours than the style's usual range must not panic.
+func TestManyColours(t *testing.T) {
+	hexes := make([]string, 30)
+	for i := range hexes {
+		hexes[i] = fmt.Sprintf("%02x%02x%02x", i*8, 255-i*8, i*4)
+	}
+	pal := mustPalette(t, hexes...)
+	o, err := parseArgs([]string{"x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range styleNames() {
+		if _, svg, _ := buildSVG(name, 320, 180, pal, "1", o, nil, false); !strings.Contains(svg, "</svg>") {
+			t.Errorf("%s: no SVG end tag", name)
+		}
 	}
 }
