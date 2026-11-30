@@ -149,6 +149,16 @@ wallforge - -m 1280x720 960x540 540x960 --align bottom -t scene -o wall.png < pa
 wallforge - -m 3840x2160+0+0 3840x2160+3840+0 2560x1440+640+2160 -t scene -o wall.png < palettes/dawn.txt
 ```
 
+Monitors with different pixel densities: add `@DPI` to each monitor. wallforge then places them by
+physical size, so a shape that crosses two monitors has the same size on both. It reads the layout
+from the `+X+Y` positions (monitors that touch in xrandr touch here, stacked ones too), or puts the
+monitors side by side without them.
+
+```sh
+wallforge - -m 3840x2160@163 2560x1440@109 -t blobs -o wall.png < palettes/emerald.txt
+wallforge - -m 3840x2160+0+0@163 2560x1440+640+2160@109 -t scene -o wall.png < palettes/dawn.txt
+```
+
 <table>
   <tr>
     <td valign="bottom" align="center"><img alt="Monitor 1: the left part of a dusk landscape with an orange sun" src="docs/gallery/monitor-1.png" width="320"><br><code>wall-1.png</code></td>
@@ -165,7 +175,7 @@ wallforge - -m 3840x2160+0+0 3840x2160+3840+0 2560x1440+640+2160 -t scene -o wal
 | Option | Default | Function |
 |---|---|---|
 | `-s`, `--size WxH` | `1920x1080` | Output resolution. Ignored with `-m` |
-| `-m`, `--monitors WxH[+X+Y] ...` | | One picture across monitors |
+| `-m`, `--monitors WxH[+X+Y][@DPI] ...` | | One picture across monitors. `@DPI` matches the physical size |
 | `--align top\|center\|bottom` | `top` | `-m` without positions: vertical alignment |
 | `-t`, `--style NAME` | `waves` | A style, `random` or `all` |
 | `-o`, `--output FILE` | `wallpaper.svg` | `.svg` or `.png`. wallforge makes the folder |
