@@ -19,6 +19,7 @@ import (
 	"github.com/0mega24/golor/v2/convert"
 
 	"github.com/0mega24/wallforge/internal/palette"
+	"github.com/0mega24/wallforge/internal/raster"
 	"github.com/0mega24/wallforge/internal/render"
 )
 
@@ -426,7 +427,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 				used, svg, _ = draw(false)
 				err = os.WriteFile(path, []byte(svg), 0o644)
 			} else {
-				used, err = svgToPNG(draw, path, w, h, out.crop)
+				used, err = raster.ToPNG(draw, path, w, h, out.crop)
 			}
 			if err != nil {
 				return err

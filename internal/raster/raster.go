@@ -1,4 +1,5 @@
-package main
+// Package raster turns an SVG into a PNG with an external converter.
+package raster
 
 import (
 	"errors"
@@ -10,9 +11,9 @@ import (
 	"github.com/0mega24/wallforge/internal/render"
 )
 
-// svgToPNG renders the SVG from draw(full) to a PNG at outPath with the first
+// ToPNG renders the SVG from draw(full) to a PNG at outPath with the first
 // converter found. It returns the style used.
-func svgToPNG(draw func(full bool) (string, string, int), outPath string, w, h int, c *render.Crop) (string, error) {
+func ToPNG(draw func(full bool) (string, string, int), outPath string, w, h int, c *render.Crop) (string, error) {
 	style, svg, pad := draw(false)
 	x, y := 0, 0
 	if c != nil {
