@@ -19,6 +19,7 @@ import (
 	"github.com/0mega24/golor/v2/convert"
 
 	"github.com/0mega24/wallforge/internal/palette"
+	"github.com/0mega24/wallforge/internal/render"
 )
 
 const usage = `usage: wallforge [options] COLOUR [COLOUR ...]
@@ -63,19 +64,14 @@ shape options:
                            picture, for example 25,30 (default: center)
 `
 
-// options holds the parsed command line. Pointers mark values that have no default.
+// options holds the parsed command line.
 type options struct {
-	colors                         []string
-	w, h                           int
-	monitors                       []string
-	align, style, output, seed     string
-	sort, help, seedSet            bool
-	feather, blur, vignette, grain float64
-	vignetteColor                  string
-	layers, density, nest          int
-	angle, horizon                 *float64
-	dir, shape, fill, place        string
-	shapeSize, placeX, placeY      float64
+	colors                     []string
+	w, h                       int
+	monitors                   []string
+	align, style, output, seed string
+	sort, help, seedSet        bool
+	render.Options
 }
 
 var (
@@ -84,14 +80,6 @@ var (
 	placeRE   = regexp.MustCompile(`^(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$`)
 	splitRE   = regexp.MustCompile(`[,\s]+`)
 )
-
-func styleNames() []string {
-	names := make([]string, len(styles))
-	for i, s := range styles {
-		names[i] = s.name
-	}
-	return names
-}
 
 func oneOf(flag, v string, choices ...string) error {
 	if slices.Contains(choices, v) {
@@ -105,8 +93,7 @@ func oneOf(flag, v string, choices ...string) error {
 func parseArgs(args []string) (*options, error) {
 	o := &options{
 		w: 1920, h: 1080, align: "top", style: "waves", output: "wallpaper.svg",
-		vignetteColor: "#000000", density: -1, dir: "bottom", shape: "random",
-		fill: "gradient", place: "center",
+		Options: render.DefaultOptions(),
 	}
 	size := "1920x1080"
 	vigColor := "000000"
@@ -159,9 +146,9 @@ func parseArgs(args []string) (*options, error) {
 				err = errors.New("--monitors: expected at least one value")
 			}
 		case "--vignette":
-			o.vignette, err = optional(0.5)
+			o.Vignette, err = optional(0.5)
 		case "--grain":
-			o.grain, err = optional(0.15)
+			o.Grain, err = optional(0.15)
 		case "-s", "--size":
 			size, err = value()
 		case "--align":
@@ -176,28 +163,28 @@ func parseArgs(args []string) (*options, error) {
 		case "--vignette-color":
 			vigColor, err = value()
 		case "--dir":
-			o.dir, err = value()
+			o.Dir, err = value()
 		case "--shape":
-			o.shape, err = value()
+			o.Shape, err = value()
 		case "--fill":
-			o.fill, err = value()
+			o.Fill, err = value()
 		case "--place":
-			o.place, err = value()
+			o.Place, err = value()
 		case "--feather", "--blur", "--angle", "--horizon", "--shape-size":
 			if s, err = value(); err == nil {
 				var v float64
 				v, err = finite(s)
 				switch name {
 				case "--feather":
-					o.feather = v
+					o.Feather = v
 				case "--blur":
-					o.blur = v
+					o.Blur = v
 				case "--angle":
-					o.angle = &v
+					o.Angle = &v
 				case "--horizon":
-					o.horizon = &v
+					o.Horizon = &v
 				case "--shape-size":
-					o.shapeSize = v
+					o.ShapeSize = v
 				}
 			}
 		case "--layers", "--density", "--nest":
@@ -206,11 +193,11 @@ func parseArgs(args []string) (*options, error) {
 				v, err = strconv.Atoi(s)
 				switch name {
 				case "--layers":
-					o.layers = v
+					o.Layers = v
 				case "--density":
-					o.density = v
+					o.Density = v
 				case "--nest":
-					o.nest = v
+					o.Nest = v
 				}
 			}
 		default:
@@ -234,37 +221,37 @@ func parseArgs(args []string) (*options, error) {
 	if errW != nil || errH != nil || o.w < 1 || o.h < 1 {
 		return nil, errors.New("size must be WIDTHxHEIGHT, for example 3840x2160")
 	}
-	if o.place != "center" && o.place != "random" {
-		p := placeRE.FindStringSubmatch(o.place)
+	if o.Place != "center" && o.Place != "random" {
+		p := placeRE.FindStringSubmatch(o.Place)
 		if p == nil {
 			return nil, errors.New("--place must be center, random or X,Y")
 		}
 		var errX, errY error
-		o.placeX, errX = finite(p[1])
-		o.placeY, errY = finite(p[2])
+		o.PlaceX, errX = finite(p[1])
+		o.PlaceY, errY = finite(p[2])
 		if errX != nil || errY != nil {
 			return nil, errors.New("--place must be center, random or X,Y")
 		}
 	}
 	for _, c := range []error{
 		oneOf("--align", o.align, "top", "center", "bottom"),
-		oneOf("--style", o.style, append(styleNames(), "random", "all")...),
-		oneOf("--dir", o.dir, "bottom", "top", "left", "right", "random"),
-		oneOf("--shape", o.shape, append(slices.Clone(shapes), "random")...),
-		oneOf("--fill", o.fill, "gradient", "bands"),
+		oneOf("--style", o.style, append(render.StyleNames(), "random", "all")...),
+		oneOf("--dir", o.Dir, "bottom", "top", "left", "right", "random"),
+		oneOf("--shape", o.Shape, append(render.ShapeNames(), "random")...),
+		oneOf("--fill", o.Fill, "gradient", "bands"),
 	} {
 		if c != nil {
 			return nil, c
 		}
 	}
-	if min(o.feather, o.blur, o.vignette, o.grain) < 0 || max(o.vignette, o.grain) > 1 {
+	if min(o.Feather, o.Blur, o.Vignette, o.Grain) < 0 || max(o.Vignette, o.Grain) > 1 {
 		return nil, errors.New("effect values must not be negative; vignette and grain are 0 to 1")
 	}
 	vc, err := palette.ParseHex(vigColor)
 	if err != nil {
 		return nil, err
 	}
-	o.vignetteColor = vc.String()
+	o.VignetteColor = vc.String()
 	return o, nil
 }
 
@@ -283,7 +270,7 @@ func finite(s string) (float64, error) {
 // output is one file to write: a path suffix and the part of the picture it shows.
 type output struct {
 	suffix string
-	crop   *crop
+	crop   *render.Crop
 }
 
 // layoutMonitors gives the full picture size and one output per monitor plus "-span".
@@ -341,7 +328,7 @@ func layoutMonitors(specs []string, align string) (int, int, []output, error) {
 	}
 	outs := make([]output, 0, len(mons)+1)
 	for i, mo := range mons {
-		outs = append(outs, output{fmt.Sprintf("-%d", i+1), &crop{mo.x - x0, mo.y - y0, mo.w, mo.h}})
+		outs = append(outs, output{fmt.Sprintf("-%d", i+1), &render.Crop{X: mo.x - x0, Y: mo.y - y0, W: mo.w, H: mo.h}})
 	}
 	return x1 - x0, y1 - y0, append(outs, output{"-span", nil}), nil
 }
@@ -421,7 +408,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 
 	names := []string{o.style}
 	if o.style == "all" {
-		names = styleNames()
+		names = render.StyleNames()
 	}
 	for _, style := range names {
 		for _, out := range outs {
@@ -430,23 +417,23 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 				name += "-" + style
 			}
 			path := name + out.suffix + ext
-			render := func(full bool) (string, string, int) {
-				return buildSVG(style, w, h, pal, seed, o, out.crop, full)
+			draw := func(full bool) (string, string, int) {
+				return render.Build(style, w, h, pal, seed, &o.Options, out.crop, full)
 			}
 			var used string
 			if ext == ".svg" {
 				var svg string
-				used, svg, _ = render(false)
+				used, svg, _ = draw(false)
 				err = os.WriteFile(path, []byte(svg), 0o644)
 			} else {
-				used, err = svgToPNG(render, path, w, h, out.crop)
+				used, err = svgToPNG(draw, path, w, h, out.crop)
 			}
 			if err != nil {
 				return err
 			}
 			cw, ch := w, h
 			if out.crop != nil {
-				cw, ch = out.crop.w, out.crop.h
+				cw, ch = out.crop.W, out.crop.H
 			}
 			fmt.Fprintf(stdout, "%s  %dx%d  style=%s  seed=%s\n", path, cw, ch, used, seed)
 		}

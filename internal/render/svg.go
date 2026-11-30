@@ -1,4 +1,5 @@
-package main
+// Package render draws a wallpaper as an SVG document.
+package render
 
 import (
 	"encoding/xml"
@@ -135,22 +136,40 @@ func stops(pal palette.Palette, steps, lo int) string {
 	return s
 }
 
-// crop is one monitor's area in the full picture.
-type crop struct{ x, y, w, h int }
+// Options are the drawing options. Pointers mark values that have no default.
+type Options struct {
+	Feather, Blur, Vignette, Grain float64
+	VignetteColor                  string
+	Layers, Density, Nest          int
+	Angle, Horizon                 *float64
+	Dir, Shape, Fill, Place        string
+	ShapeSize, PlaceX, PlaceY      float64
+}
 
-// buildSVG returns the style used, the SVG text and pad. With blur or feather, the
+// DefaultOptions are the options when the user gives none.
+func DefaultOptions() Options {
+	return Options{
+		VignetteColor: "#000000", Density: -1, Dir: "bottom", Shape: "random",
+		Fill: "gradient", Place: "center",
+	}
+}
+
+// Crop is one monitor's area in the full picture.
+type Crop struct{ X, Y, W, H int }
+
+// Build returns the style used, the SVG text and pad. With blur or feather, the
 // picture is drawn on a canvas that is larger by pad on each side, and the viewBox
 // shows only the middle, so soft edges do not fade at the borders. full=true gives
 // the full larger canvas (rsvg-convert cuts filter input at the visible area).
 // c != nil shows only that part of the picture (one monitor).
-func buildSVG(style string, w, h int, pal palette.Palette, seed string, o *options, c *crop, full bool) (string, string, int) {
+func Build(style string, w, h int, pal palette.Palette, seed string, o *Options, c *Crop, full bool) (string, string, int) {
 	r := newRNG(seed + "/" + style)
 	if style == "random" {
 		style = styles[r.IntN(len(styles))].name
 	}
 	m := float64(min(w, h))
-	blur := m * o.blur / 100
-	feather := m * o.feather / 100
+	blur := m * o.Blur / 100
+	feather := m * o.Feather / 100
 	pad := int(math.Ceil(3.5 * (blur + feather)))
 	W, H := w+2*pad, h+2*pad
 	body := strings.Join(styleFunc(style)(float64(W), float64(H), pal, r, o), "\n")
@@ -171,26 +190,26 @@ func buildSVG(style string, w, h int, pal palette.Palette, seed string, o *optio
 		body = "<g filter=\"url(#bl)\">\n" + body + "\n</g>"
 	}
 
-	if o.vignette > 0 {
+	if o.Vignette > 0 {
 		var stops strings.Builder
 		for _, s := range [][2]float64{{0, 0}, {45, 0}, {65, 0.12}, {82, 0.45}, {100, 1}} {
-			fmt.Fprintf(&stops, `<stop offset="%g%%" stop-color="%s" stop-opacity="%.3f"/>`, s[0], o.vignetteColor, s[1]*o.vignette)
+			fmt.Fprintf(&stops, `<stop offset="%g%%" stop-color="%s" stop-opacity="%.3f"/>`, s[0], o.VignetteColor, s[1]*o.Vignette)
 		}
 		defs = append(defs, `<radialGradient id="vg" cx="0.5" cy="0.5" r="0.75">`+stops.String()+`</radialGradient>`)
 		top = append(top, fmt.Sprintf(`<rect x="%d" y="%d" width="%d" height="%d" fill="url(#vg)"/>`, pad, pad, w, h))
 	}
 
-	if o.grain > 0 {
+	if o.Grain > 0 {
 		defs = append(defs, fmt.Sprintf(`<filter id="gr" color-interpolation-filters="sRGB" x="0" y="0" width="100%%" height="100%%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="%d"/><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 %.3f"/></filter>`,
-			r.IntN(9999), o.grain))
+			r.IntN(9999), o.Grain))
 		top = append(top, fmt.Sprintf(`<rect x="%d" y="%d" width="%d" height="%d" filter="url(#gr)" style="mix-blend-mode:overlay"/>`, pad, pad, w, h))
 	}
 
-	view := crop{0, 0, w, h}
+	view := Crop{0, 0, w, h}
 	if c != nil {
 		view = *c
 	}
-	box := [6]int{view.w, view.h, pad + view.x, pad + view.y, view.w, view.h}
+	box := [6]int{view.W, view.H, pad + view.X, pad + view.Y, view.W, view.H}
 	if full {
 		box = [6]int{W, H, 0, 0, W, H}
 	}

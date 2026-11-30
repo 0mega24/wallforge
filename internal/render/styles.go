@@ -1,4 +1,4 @@
-package main
+package render
 
 import (
 	"cmp"
@@ -12,7 +12,7 @@ import (
 
 // A style draws on a w×h canvas and returns SVG elements. Put featherMark in a shape
 // tag where the feather filter can go.
-type styleFn func(w, h float64, pal palette.Palette, r rng, o *options) []string
+type styleFn func(w, h float64, pal palette.Palette, r rng, o *Options) []string
 
 var styles = []struct {
 	name string
@@ -34,6 +34,18 @@ var styles = []struct {
 	{"shape", styleShape},
 }
 
+// StyleNames lists the styles in a fixed order.
+func StyleNames() []string {
+	names := make([]string, len(styles))
+	for i, s := range styles {
+		names[i] = s.name
+	}
+	return names
+}
+
+// ShapeNames lists the shapes of the "shape" style.
+func ShapeNames() []string { return slices.Clone(shapes) }
+
 func styleFunc(name string) styleFn {
 	for _, s := range styles {
 		if s.name == name {
@@ -51,8 +63,8 @@ func orDefault(v, def int) int {
 	return def
 }
 
-func layers(w, h float64, pal palette.Palette, r rng, o *options, smooth bool) []string {
-	side := o.dir
+func layers(w, h float64, pal palette.Palette, r rng, o *Options, smooth bool) []string {
+	side := o.Dir
 	if side == "random" {
 		side = pick(r, "bottom", "bottom", "top", "left", "right")
 	}
@@ -60,7 +72,7 @@ func layers(w, h float64, pal palette.Palette, r rng, o *options, smooth bool) [
 	if side == "left" || side == "right" {
 		lw, lh = h, w
 	}
-	count := orDefault(o.layers, max(3, len(pal)-1))
+	count := orDefault(o.Layers, max(3, len(pal)-1))
 	cols := pal.Spread(count + 1)
 	segs := r.between(10, 22)
 	if smooth {
@@ -96,16 +108,16 @@ func layers(w, h float64, pal palette.Palette, r rng, o *options, smooth bool) [
 	return append(out, "</g>")
 }
 
-func styleWaves(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleWaves(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	return layers(w, h, pal, r, o, true)
 }
 
-func stylePeaks(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func stylePeaks(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	return layers(w, h, pal, r, o, false)
 }
 
-func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *options) []string {
-	cell := max(w, h) / float64(orDefault(o.density, r.between(9, 20)))
+func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	cell := max(w, h) / float64(orDefault(o.Density, r.between(9, 20)))
 	cols, rows := int(math.Ceil(w/cell))+2, int(math.Ceil(h/cell))+2
 	grid := make([][]point, rows+1)
 	for y := range grid {
@@ -118,8 +130,8 @@ func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *options) []string
 		}
 	}
 	ang := r.uniform(0, 2*math.Pi) // always drawn, so the layout stays the same for a seed
-	if o.angle != nil {
-		ang = *o.angle * math.Pi / 180
+	if o.Angle != nil {
+		ang = *o.Angle * math.Pi / 180
 	}
 	ux, uy := math.Cos(ang), math.Sin(ang)
 	span := math.Abs(ux)*w + math.Abs(uy)*h
@@ -145,8 +157,8 @@ func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *options) []string
 	return append(out, "</g>")
 }
 
-func styleBlobs(w, h float64, pal palette.Palette, r rng, o *options) []string {
-	count := orDefault(o.density, r.between(5, max(7, 3*(len(pal)-1))))
+func styleBlobs(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	count := orDefault(o.Density, r.between(5, max(7, 3*(len(pal)-1))))
 	m := min(w, h)
 	type blob struct {
 		rad  float64
@@ -167,10 +179,10 @@ func styleBlobs(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	return out
 }
 
-func styleDots(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleDots(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	m := min(w, h)
 	out := []string{rect(w, h, pal.Hex(0)), "<g" + featherMark + ">"}
-	for range orDefault(o.density, r.between(40, 140)) {
+	for range orDefault(o.Density, r.between(40, 140)) {
 		rad := m * pick(r, 0.006, 0.01, 0.016, 0.025, 0.04, 0.07)
 		out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
 			num(r.uniform(0, w)), num(r.uniform(0, h)), num(rad), pal.FG(r.IntN(99))))
@@ -179,7 +191,7 @@ func styleDots(w, h float64, pal palette.Palette, r rng, o *options) []string {
 }
 
 // styleMesh draws large colour areas with a strong blur (mesh-gradient look).
-func styleMesh(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleMesh(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	m := min(w, h)
 	sd := m * 0.11
 	pad := sd * 4
@@ -189,7 +201,7 @@ func styleMesh(w, h float64, pal palette.Palette, r rng, o *options) []string {
 			num(-pad), num(-pad), num(w+2*pad), num(h+2*pad), num(sd)),
 		`<g filter="url(#mesh)">`,
 	}
-	for i := range orDefault(o.density, r.between(6, 11)) {
+	for i := range orDefault(o.Density, r.between(6, 11)) {
 		out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
 			num(r.uniform(0, w)), num(r.uniform(0, h)), num(m*r.uniform(0.18, 0.42)), pal.FG(i)))
 	}
@@ -201,10 +213,10 @@ func farCorner(w, h, cx, cy float64) float64 {
 	return max(math.Hypot(cx, cy), math.Hypot(w-cx, cy), math.Hypot(cx, h-cy), math.Hypot(w-cx, h-cy))
 }
 
-func styleRings(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleRings(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	cx, cy := w*r.uniform(0.1, 0.9), h*r.uniform(0.1, 0.9)
 	far := farCorner(w, h, cx, cy)
-	count := orDefault(o.layers, r.between(max(5, len(pal)), max(10, 3*len(pal))))
+	count := orDefault(o.Layers, r.between(max(5, len(pal)), max(10, 3*len(pal))))
 	out := []string{rect(w, h, pal.Hex(count-1))}
 	for i := count - 1; i > 0; i-- {
 		out = append(out, fmt.Sprintf(`<circle%s cx="%s" cy="%s" r="%s" fill="%s"/>`,
@@ -214,11 +226,11 @@ func styleRings(w, h float64, pal palette.Palette, r rng, o *options) []string {
 }
 
 // styleContours draws one irregular shape, repeated at smaller sizes (map contour look).
-func styleContours(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleContours(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	cx, cy := w*r.uniform(0.2, 0.8), h*r.uniform(0.2, 0.8)
 	far := farCorner(w, h, cx, cy)
 	d := smoothPath(blobPoints(r, 0, 0, 1000, 0.8, 1.2), true)
-	count := orDefault(o.layers, r.between(max(6, len(pal)), max(12, 3*len(pal))))
+	count := orDefault(o.Layers, r.between(max(6, len(pal)), max(12, 3*len(pal))))
 	out := []string{rect(w, h, pal.Hex(count))}
 	for i := count; i > 0; i-- {
 		out = append(out, placed(d, cx, cy, far*1.3*float64(i)/float64(count), pal.Hex(i-1), 0, ""))
@@ -226,11 +238,11 @@ func styleContours(w, h float64, pal palette.Palette, r rng, o *options) []strin
 	return out
 }
 
-func styleRays(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleRays(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	cx := w * r.uniform(0, 1)
 	cy := h * pick(r, r.uniform(0.3, 0.7), 1.05)
 	far := 2 * math.Hypot(w, h)
-	count := orDefault(o.layers, 2*r.between(max(4, len(pal)), max(14, len(pal))))
+	count := orDefault(o.Layers, 2*r.between(max(4, len(pal)), max(14, len(pal))))
 	off := r.uniform(0, 2*math.Pi)
 	out := []string{rect(w, h, pal.Hex(0))}
 	for i := range count {
@@ -243,15 +255,15 @@ func styleRays(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	return out
 }
 
-func styleStripes(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleStripes(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	ang := pick(r, -60.0, -45, -30, 0, 30, 45, 60, 90)
-	if o.angle != nil {
-		ang = *o.angle
+	if o.Angle != nil {
+		ang = *o.Angle
 	}
 	diag := math.Hypot(w, h)
 	x, xEnd, y0 := (w-diag)/2, (w+diag)/2, (h-diag)/2
 	tf := fmt.Sprintf(`transform="rotate(%s %s %s)"`, num(ang), num(w/2), num(h/2))
-	base := diag / float64(orDefault(o.layers, r.between(6, max(10, 3*len(pal)))))
+	base := diag / float64(orDefault(o.Layers, r.between(6, max(10, 3*len(pal)))))
 	even := r.Float64() < 0.3
 	out := []string{rect(w, h, pal.Hex(0))}
 	for i := 1; x < xEnd; i++ {
@@ -268,8 +280,8 @@ func styleStripes(w, h float64, pal palette.Palette, r rng, o *options) []string
 }
 
 // styleTiles draws a grid of squares, each with a simple geometric shape.
-func styleTiles(w, h float64, pal palette.Palette, r rng, o *options) []string {
-	c := min(w, h) / float64(orDefault(o.density, r.between(4, 8)))
+func styleTiles(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	c := min(w, h) / float64(orDefault(o.Density, r.between(4, 8)))
 	cols, rows := int(math.Ceil(w/c)), int(math.Ceil(h/c))
 	ox, oy := (w-float64(cols)*c)/2, (h-float64(rows)*c)/2
 	nc, half := num(c), num(c/2)
@@ -298,15 +310,15 @@ func styleTiles(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	return out
 }
 
-func styleGradient(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleGradient(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	deg := r.uniform(0, 360)
-	if o.angle != nil {
-		deg = *o.angle
+	if o.Angle != nil {
+		deg = *o.Angle
 	}
 	ang := deg * math.Pi / 180
 	gs := stops(pal, 4*(len(pal)-1), 0)
 	var grad string
-	if r.Float64() < 0.35 && o.angle == nil {
+	if r.Float64() < 0.35 && o.Angle == nil {
 		grad = fmt.Sprintf(`<radialGradient id="g" cx="%.3f" cy="%.3f" r="1">%s</radialGradient>`,
 			r.uniform(0.1, 0.9), r.uniform(0.1, 0.9), gs)
 	} else {
@@ -319,11 +331,11 @@ func styleGradient(w, h float64, pal palette.Palette, r rng, o *options) []strin
 
 // styleScene draws a sky gradient, a sun or moon, and layers that get darker to the
 // front. Best with colours in dark-to-light order (use --sort).
-func styleScene(w, h float64, pal palette.Palette, r rng, o *options) []string {
+func styleScene(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	smooth := r.Float64() < 0.5
 	horizon := h * r.uniform(0.50, 0.66)
-	if o.horizon != nil {
-		horizon = h * *o.horizon / 100
+	if o.Horizon != nil {
+		horizon = h * *o.Horizon / 100
 	}
 	out := []string{
 		fmt.Sprintf(`<defs><linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="%s">%s</linearGradient></defs>`,
@@ -331,7 +343,7 @@ func styleScene(w, h float64, pal palette.Palette, r rng, o *options) []string {
 		rect(w, h, "url(#sky)"),
 	}
 	m := min(w, h)
-	stars := o.density
+	stars := o.Density
 	if stars < 0 {
 		stars = r.between(0, 60)
 	}
@@ -343,7 +355,7 @@ func styleScene(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	out = append(out, fmt.Sprintf(`<circle%s cx="%s" cy="%s" r="%s" fill="%s"/>`, featherMark,
 		num(w*r.uniform(0.2, 0.8)), num(horizon-m*r.uniform(-0.04, 0.22)),
 		num(m*r.uniform(0.06, 0.13)), pal.Sample(1, 0.06, 0)))
-	count := orDefault(o.layers, r.between(4, 6))
+	count := orDefault(o.Layers, r.between(4, 6))
 	segs := r.between(14, 26)
 	if smooth {
 		segs = r.between(5, 9)
@@ -374,25 +386,25 @@ var shapes = []string{"circle", "ring", "blob", "triangle", "square", "diamond",
 	"star", "moon", "arch", "sunrise"}
 
 // styleShape draws one shape on a plain background.
-func styleShape(w, h float64, pal palette.Palette, r rng, o *options) []string {
-	kind := o.shape
+func styleShape(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	kind := o.Shape
 	if kind == "random" {
 		kind = shapes[r.IntN(len(shapes))]
 	}
 	m := min(w, h)
-	size := o.shapeSize
+	size := o.ShapeSize
 	if size <= 0 {
 		size = 50
 	}
 	radius := m * size / 200
 	var cx, cy float64
-	switch o.place {
+	switch o.Place {
 	case "random":
 		cx, cy = w*r.uniform(0.2, 0.8), h*r.uniform(0.25, 0.75)
 	case "center":
 		cx, cy = w/2, h/2
 	default:
-		cx, cy = w*o.placeX/100, h*o.placeY/100
+		cx, cy = w*o.PlaceX/100, h*o.PlaceY/100
 	}
 	rot, extra := 0.0, ""
 	var d string
@@ -421,11 +433,11 @@ func styleShape(w, h float64, pal palette.Palette, r rng, o *options) []string {
 		d = "M-600,950 L-600,-350 A600,600 0 0 1 600,-350 L600,950Z"
 	default: // sunrise: a disc that comes up from the bottom edge
 		d, cy = circleD, h+radius*0.15
-		if o.place == "center" {
+		if o.Place == "center" {
 			cx = w / 2
 		}
 	}
-	nest := max(1, o.nest)
+	nest := max(1, o.Nest)
 	out := []string{rect(w, h, pal.Hex(0))}
 	if nest > 1 || len(pal) <= 2 {
 		for i := range nest {
@@ -435,12 +447,12 @@ func styleShape(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	}
 	// One shape, filled with a gradient through the other colours.
 	ang := 90.0
-	if o.angle != nil {
-		ang = *o.angle
+	if o.Angle != nil {
+		ang = *o.Angle
 	}
 	dx, dy := math.Cos(ang*math.Pi/180)/2, math.Sin(ang*math.Pi/180)/2
 	var gs string
-	if o.fill == "bands" { // equal bands with hard edges (flag look)
+	if o.Fill == "bands" { // equal bands with hard edges (flag look)
 		k := len(pal) - 1
 		for i := range k {
 			c := pal.FG(i)

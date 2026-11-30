@@ -6,21 +6,23 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+
+	"github.com/0mega24/wallforge/internal/render"
 )
 
-// svgToPNG renders the SVG from render(full) to a PNG at outPath with the first
+// svgToPNG renders the SVG from draw(full) to a PNG at outPath with the first
 // converter found. It returns the style used.
-func svgToPNG(render func(full bool) (string, string, int), outPath string, w, h int, c *crop) (string, error) {
-	style, svg, pad := render(false)
+func svgToPNG(draw func(full bool) (string, string, int), outPath string, w, h int, c *render.Crop) (string, error) {
+	style, svg, pad := draw(false)
 	x, y := 0, 0
 	if c != nil {
-		x, y, w, h = c.x, c.y, c.w, c.h
+		x, y, w, h = c.X, c.Y, c.W, c.H
 	}
 	rsvg, _ := exec.LookPath("rsvg-convert")
 	// rsvg-convert cuts filter input at the visible area: render the full canvas, then crop.
 	cropInRSVG := rsvg != "" && (pad > 0 || c != nil)
 	if cropInRSVG {
-		_, svg, _ = render(true)
+		_, svg, _ = draw(true)
 	}
 	f, err := os.CreateTemp("", "wallforge-*.svg")
 	if err != nil {
