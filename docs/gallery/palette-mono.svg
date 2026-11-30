@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="280" height="24">
-<rect x="0" width="40" height="24" fill="#010101"/>
-<rect x="40" width="40" height="24" fill="#181818"/>
-<rect x="80" width="40" height="24" fill="#393939"/>
-<rect x="120" width="40" height="24" fill="#545454"/>
-<rect x="160" width="40" height="24" fill="#717171"/>
-<rect x="200" width="40" height="24" fill="#979797"/>
-<rect x="240" width="40" height="24" fill="#c8c8c8"/>
-</svg>

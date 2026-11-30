@@ -35,15 +35,3 @@ effects grain --grain 0.5
 # One picture across three monitors
 $wf - -m 1280x720 960x540 540x960 --align bottom -t scene --seed 4 -o "$out/monitor.png" <palettes/nightcat.txt
 
-# A colour strip for each palette from the wallpapers
-for p in forest nightcat sunset dawn emerald ridge mono neon; do
-	x=0
-	{
-		echo '<svg xmlns="http://www.w3.org/2000/svg" width="280" height="24">'
-		while read -r hex; do
-			echo "<rect x=\"$x\" width=\"40\" height=\"24\" fill=\"#$hex\"/>"
-			x=$((x + 40))
-		done <"palettes/$p.txt"
-		echo '</svg>'
-	} >"$out/palette-$p.svg"
-done
