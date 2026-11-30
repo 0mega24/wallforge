@@ -17,6 +17,8 @@ import (
 
 	"github.com/0mega24/golor/v2"
 	"github.com/0mega24/golor/v2/convert"
+
+	"github.com/0mega24/wallforge/internal/palette"
 )
 
 const usage = `usage: wallforge [options] COLOUR [COLOUR ...]
@@ -258,7 +260,7 @@ func parseArgs(args []string) (*options, error) {
 	if min(o.feather, o.blur, o.vignette, o.grain) < 0 || max(o.vignette, o.grain) > 1 {
 		return nil, errors.New("effect values must not be negative; vignette and grain are 0 to 1")
 	}
-	vc, err := parseHex(vigColor)
+	vc, err := palette.ParseHex(vigColor)
 	if err != nil {
 		return nil, err
 	}
@@ -356,13 +358,11 @@ func readColors(args []string, stdin io.Reader) ([]golor.Color, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read stdin: %w", err)
 		}
-		for _, m := range hexRE.FindAllStringSubmatch(string(text), -1) {
-			raw = append(raw, m[1])
-		}
+		raw = append(raw, palette.Find(string(text))...)
 	}
 	cols := make([]golor.Color, 0, len(raw))
 	for _, s := range raw {
-		c, err := parseHex(s)
+		c, err := palette.ParseHex(s)
 		if err != nil {
 			return nil, err
 		}
@@ -392,7 +392,7 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 			return cmp.Compare(convert.ToOKLab(a).L, convert.ToOKLab(b).L)
 		})
 	}
-	pal := newPalette(cols)
+	pal := palette.New(cols)
 
 	w, h := o.w, o.h
 	outs := []output{{"", nil}}

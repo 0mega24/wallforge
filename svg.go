@@ -8,6 +8,8 @@ import (
 	"math/rand/v2"
 	"strconv"
 	"strings"
+
+	"github.com/0mega24/wallforge/internal/palette"
 )
 
 // featherMark is where the feather filter attribute goes in a shape tag.
@@ -122,6 +124,17 @@ func escapeXML(s string) string {
 	return b.String()
 }
 
+// stops writes steps+1 gradient stops along the palette from colour lo. More stops keep
+// the OKLab mix in sRGB renderers.
+func stops(pal palette.Palette, steps, lo int) string {
+	s := ""
+	for i := 0; i <= steps; i++ {
+		t := float64(i) / float64(steps)
+		s += fmt.Sprintf(`<stop offset="%s%%" stop-color="%s"/>`, num(100*t), pal.Sample(t, 0, lo))
+	}
+	return s
+}
+
 // crop is one monitor's area in the full picture.
 type crop struct{ x, y, w, h int }
 
@@ -130,7 +143,7 @@ type crop struct{ x, y, w, h int }
 // shows only the middle, so soft edges do not fade at the borders. full=true gives
 // the full larger canvas (rsvg-convert cuts filter input at the visible area).
 // c != nil shows only that part of the picture (one monitor).
-func buildSVG(style string, w, h int, pal palette, seed string, o *options, c *crop, full bool) (string, string, int) {
+func buildSVG(style string, w, h int, pal palette.Palette, seed string, o *options, c *crop, full bool) (string, string, int) {
 	r := newRNG(seed + "/" + style)
 	if style == "random" {
 		style = styles[r.IntN(len(styles))].name

@@ -6,11 +6,13 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"github.com/0mega24/wallforge/internal/palette"
 )
 
 // A style draws on a w×h canvas and returns SVG elements. Put featherMark in a shape
 // tag where the feather filter can go.
-type styleFn func(w, h float64, pal palette, r rng, o *options) []string
+type styleFn func(w, h float64, pal palette.Palette, r rng, o *options) []string
 
 var styles = []struct {
 	name string
@@ -49,7 +51,7 @@ func orDefault(v, def int) int {
 	return def
 }
 
-func layers(w, h float64, pal palette, r rng, o *options, smooth bool) []string {
+func layers(w, h float64, pal palette.Palette, r rng, o *options, smooth bool) []string {
 	side := o.dir
 	if side == "random" {
 		side = pick(r, "bottom", "bottom", "top", "left", "right")
@@ -59,7 +61,7 @@ func layers(w, h float64, pal palette, r rng, o *options, smooth bool) []string 
 		lw, lh = h, w
 	}
 	count := orDefault(o.layers, max(3, len(pal)-1))
-	cols := pal.spread(count + 1)
+	cols := pal.Spread(count + 1)
 	segs := r.between(10, 22)
 	if smooth {
 		segs = r.between(4, 9)
@@ -94,15 +96,15 @@ func layers(w, h float64, pal palette, r rng, o *options, smooth bool) []string 
 	return append(out, "</g>")
 }
 
-func styleWaves(w, h float64, pal palette, r rng, o *options) []string {
+func styleWaves(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	return layers(w, h, pal, r, o, true)
 }
 
-func stylePeaks(w, h float64, pal palette, r rng, o *options) []string {
+func stylePeaks(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	return layers(w, h, pal, r, o, false)
 }
 
-func styleLowpoly(w, h float64, pal palette, r rng, o *options) []string {
+func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	cell := max(w, h) / float64(orDefault(o.density, r.between(9, 20)))
 	cols, rows := int(math.Ceil(w/cell))+2, int(math.Ceil(h/cell))+2
 	grid := make([][]point, rows+1)
@@ -133,7 +135,7 @@ func styleLowpoly(w, h float64, pal palette, r rng, o *options) []string {
 			for _, tri := range tris {
 				cx := (tri[0].x+tri[1].x+tri[2].x)/3 - w/2
 				cy := (tri[0].y+tri[1].y+tri[2].y)/3 - h/2
-				col := pal.sample(0.5+(cx*ux+cy*uy)/span, r.uniform(-0.035, 0.035), 0)
+				col := pal.Sample(0.5+(cx*ux+cy*uy)/span, r.uniform(-0.035, 0.035), 0)
 				pts := strings.TrimPrefix(strings.ReplaceAll(linePath(tri[:]), " L", " "), "M")
 				// A stroke in the fill colour hides hairline gaps between triangles.
 				out = append(out, fmt.Sprintf(`<polygon points="%s" fill="%s" stroke="%s"/>`, pts, col, col))
@@ -143,7 +145,7 @@ func styleLowpoly(w, h float64, pal palette, r rng, o *options) []string {
 	return append(out, "</g>")
 }
 
-func styleBlobs(w, h float64, pal palette, r rng, o *options) []string {
+func styleBlobs(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	count := orDefault(o.density, r.between(5, max(7, 3*(len(pal)-1))))
 	m := min(w, h)
 	type blob struct {
@@ -155,41 +157,41 @@ func styleBlobs(w, h float64, pal palette, r rng, o *options) []string {
 	for i := range blobs {
 		rad := m * r.uniform(0.08, 0.36)
 		pts := blobPoints(r, r.uniform(0, w), r.uniform(0, h), rad, 0.72, 1.18)
-		blobs[i] = blob{rad, smoothPath(pts, true), pal.fg(i)}
+		blobs[i] = blob{rad, smoothPath(pts, true), pal.FG(i)}
 	}
 	slices.SortStableFunc(blobs, func(a, b blob) int { return cmp.Compare(b.rad, a.rad) }) // large first
-	out := []string{rect(w, h, pal.hex(0))}
+	out := []string{rect(w, h, pal.Hex(0))}
 	for _, b := range blobs {
 		out = append(out, fmt.Sprintf(`<path%s d="%s" fill="%s"/>`, featherMark, b.d, b.fill))
 	}
 	return out
 }
 
-func styleDots(w, h float64, pal palette, r rng, o *options) []string {
+func styleDots(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	m := min(w, h)
-	out := []string{rect(w, h, pal.hex(0)), "<g" + featherMark + ">"}
+	out := []string{rect(w, h, pal.Hex(0)), "<g" + featherMark + ">"}
 	for range orDefault(o.density, r.between(40, 140)) {
 		rad := m * pick(r, 0.006, 0.01, 0.016, 0.025, 0.04, 0.07)
 		out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
-			num(r.uniform(0, w)), num(r.uniform(0, h)), num(rad), pal.fg(r.IntN(99))))
+			num(r.uniform(0, w)), num(r.uniform(0, h)), num(rad), pal.FG(r.IntN(99))))
 	}
 	return append(out, "</g>")
 }
 
 // styleMesh draws large colour areas with a strong blur (mesh-gradient look).
-func styleMesh(w, h float64, pal palette, r rng, o *options) []string {
+func styleMesh(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	m := min(w, h)
 	sd := m * 0.11
 	pad := sd * 4
 	out := []string{
-		rect(w, h, pal.hex(0)),
+		rect(w, h, pal.Hex(0)),
 		fmt.Sprintf(`<filter id="mesh" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s"><feGaussianBlur stdDeviation="%s"/></filter>`,
 			num(-pad), num(-pad), num(w+2*pad), num(h+2*pad), num(sd)),
 		`<g filter="url(#mesh)">`,
 	}
 	for i := range orDefault(o.density, r.between(6, 11)) {
 		out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
-			num(r.uniform(0, w)), num(r.uniform(0, h)), num(m*r.uniform(0.18, 0.42)), pal.fg(i)))
+			num(r.uniform(0, w)), num(r.uniform(0, h)), num(m*r.uniform(0.18, 0.42)), pal.FG(i)))
 	}
 	return append(out, "</g>")
 }
@@ -199,49 +201,49 @@ func farCorner(w, h, cx, cy float64) float64 {
 	return max(math.Hypot(cx, cy), math.Hypot(w-cx, cy), math.Hypot(cx, h-cy), math.Hypot(w-cx, h-cy))
 }
 
-func styleRings(w, h float64, pal palette, r rng, o *options) []string {
+func styleRings(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	cx, cy := w*r.uniform(0.1, 0.9), h*r.uniform(0.1, 0.9)
 	far := farCorner(w, h, cx, cy)
 	count := orDefault(o.layers, r.between(max(5, len(pal)), max(10, 3*len(pal))))
-	out := []string{rect(w, h, pal.hex(count-1))}
+	out := []string{rect(w, h, pal.Hex(count-1))}
 	for i := count - 1; i > 0; i-- {
 		out = append(out, fmt.Sprintf(`<circle%s cx="%s" cy="%s" r="%s" fill="%s"/>`,
-			featherMark, num(cx), num(cy), num(far*float64(i)/float64(count)), pal.hex(i-1)))
+			featherMark, num(cx), num(cy), num(far*float64(i)/float64(count)), pal.Hex(i-1)))
 	}
 	return out
 }
 
 // styleContours draws one irregular shape, repeated at smaller sizes (map contour look).
-func styleContours(w, h float64, pal palette, r rng, o *options) []string {
+func styleContours(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	cx, cy := w*r.uniform(0.2, 0.8), h*r.uniform(0.2, 0.8)
 	far := farCorner(w, h, cx, cy)
 	d := smoothPath(blobPoints(r, 0, 0, 1000, 0.8, 1.2), true)
 	count := orDefault(o.layers, r.between(max(6, len(pal)), max(12, 3*len(pal))))
-	out := []string{rect(w, h, pal.hex(count))}
+	out := []string{rect(w, h, pal.Hex(count))}
 	for i := count; i > 0; i-- {
-		out = append(out, placed(d, cx, cy, far*1.3*float64(i)/float64(count), pal.hex(i-1), 0, ""))
+		out = append(out, placed(d, cx, cy, far*1.3*float64(i)/float64(count), pal.Hex(i-1), 0, ""))
 	}
 	return out
 }
 
-func styleRays(w, h float64, pal palette, r rng, o *options) []string {
+func styleRays(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	cx := w * r.uniform(0, 1)
 	cy := h * pick(r, r.uniform(0.3, 0.7), 1.05)
 	far := 2 * math.Hypot(w, h)
 	count := orDefault(o.layers, 2*r.between(max(4, len(pal)), max(14, len(pal))))
 	off := r.uniform(0, 2*math.Pi)
-	out := []string{rect(w, h, pal.hex(0))}
+	out := []string{rect(w, h, pal.Hex(0))}
 	for i := range count {
 		a0 := off + 2*math.Pi*float64(i)/float64(count)
 		a1 := off + 2*math.Pi*float64(i+1)/float64(count) + 0.004 // overlap prevents seams
 		out = append(out, fmt.Sprintf(`<path%s d="M%s,%s L%s,%s L%s,%s Z" fill="%s"/>`, featherMark,
 			num(cx), num(cy), num(cx+far*math.Cos(a0)), num(cy+far*math.Sin(a0)),
-			num(cx+far*math.Cos(a1)), num(cy+far*math.Sin(a1)), pal.hex(i)))
+			num(cx+far*math.Cos(a1)), num(cy+far*math.Sin(a1)), pal.Hex(i)))
 	}
 	return out
 }
 
-func styleStripes(w, h float64, pal palette, r rng, o *options) []string {
+func styleStripes(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	ang := pick(r, -60.0, -45, -30, 0, 30, 45, 60, 90)
 	if o.angle != nil {
 		ang = *o.angle
@@ -251,7 +253,7 @@ func styleStripes(w, h float64, pal palette, r rng, o *options) []string {
 	tf := fmt.Sprintf(`transform="rotate(%s %s %s)"`, num(ang), num(w/2), num(h/2))
 	base := diag / float64(orDefault(o.layers, r.between(6, max(10, 3*len(pal)))))
 	even := r.Float64() < 0.3
-	out := []string{rect(w, h, pal.hex(0))}
+	out := []string{rect(w, h, pal.Hex(0))}
 	for i := 1; x < xEnd; i++ {
 		bw := base
 		if !even {
@@ -259,14 +261,14 @@ func styleStripes(w, h float64, pal palette, r rng, o *options) []string {
 		}
 		// 1 px overlap prevents seams between bands.
 		out = append(out, fmt.Sprintf(`<g%s><rect %s x="%s" y="%s" width="%s" height="%s" fill="%s"/></g>`,
-			featherMark, tf, num(x), num(y0), num(bw+1), num(diag), pal.hex(i)))
+			featherMark, tf, num(x), num(y0), num(bw+1), num(diag), pal.Hex(i)))
 		x += bw
 	}
 	return out
 }
 
 // styleTiles draws a grid of squares, each with a simple geometric shape.
-func styleTiles(w, h float64, pal palette, r rng, o *options) []string {
+func styleTiles(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	c := min(w, h) / float64(orDefault(o.density, r.between(4, 8)))
 	cols, rows := int(math.Ceil(w/c)), int(math.Ceil(h/c))
 	ox, oy := (w-float64(cols)*c)/2, (h-float64(rows)*c)/2
@@ -276,8 +278,8 @@ func styleTiles(w, h float64, pal palette, r rng, o *options) []string {
 		for x := range cols {
 			a := r.IntN(len(pal))
 			b := (a + 1 + r.IntN(len(pal)-1)) % len(pal)
-			g := fmt.Sprintf(`<rect width="%s" height="%s" fill="%s"/>`, num(c+0.5), num(c+0.5), pal.hex(a))
-			fb := fmt.Sprintf(`fill="%s"`, pal.hex(b))
+			g := fmt.Sprintf(`<rect width="%s" height="%s" fill="%s"/>`, num(c+0.5), num(c+0.5), pal.Hex(a))
+			fb := fmt.Sprintf(`fill="%s"`, pal.Hex(b))
 			switch pick(r, "quarter", "quarter", "circle", "half", "tri", "none") {
 			case "quarter":
 				g += fmt.Sprintf(`<path d="M0,0 L%s,0 A%s,%s 0 0 1 0,%s Z" %s/>`, nc, nc, nc, nc, fb)
@@ -296,28 +298,28 @@ func styleTiles(w, h float64, pal palette, r rng, o *options) []string {
 	return out
 }
 
-func styleGradient(w, h float64, pal palette, r rng, o *options) []string {
+func styleGradient(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	deg := r.uniform(0, 360)
 	if o.angle != nil {
 		deg = *o.angle
 	}
 	ang := deg * math.Pi / 180
-	stops := pal.stops(4*(len(pal)-1), 0)
+	gs := stops(pal, 4*(len(pal)-1), 0)
 	var grad string
 	if r.Float64() < 0.35 && o.angle == nil {
 		grad = fmt.Sprintf(`<radialGradient id="g" cx="%.3f" cy="%.3f" r="1">%s</radialGradient>`,
-			r.uniform(0.1, 0.9), r.uniform(0.1, 0.9), stops)
+			r.uniform(0.1, 0.9), r.uniform(0.1, 0.9), gs)
 	} else {
 		dx, dy := math.Cos(ang)/2, math.Sin(ang)/2
 		grad = fmt.Sprintf(`<linearGradient id="g" x1="%.3f" y1="%.3f" x2="%.3f" y2="%.3f">%s</linearGradient>`,
-			0.5-dx, 0.5-dy, 0.5+dx, 0.5+dy, stops)
+			0.5-dx, 0.5-dy, 0.5+dx, 0.5+dy, gs)
 	}
 	return []string{"<defs>" + grad + "</defs>", rect(w, h, "url(#g)")}
 }
 
 // styleScene draws a sky gradient, a sun or moon, and layers that get darker to the
 // front. Best with colours in dark-to-light order (use --sort).
-func styleScene(w, h float64, pal palette, r rng, o *options) []string {
+func styleScene(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	smooth := r.Float64() < 0.5
 	horizon := h * r.uniform(0.50, 0.66)
 	if o.horizon != nil {
@@ -325,7 +327,7 @@ func styleScene(w, h float64, pal palette, r rng, o *options) []string {
 	}
 	out := []string{
 		fmt.Sprintf(`<defs><linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="%s">%s</linearGradient></defs>`,
-			num(horizon*1.08), pal.stops(4*(len(pal)-1), 0)),
+			num(horizon*1.08), stops(pal, 4*(len(pal)-1), 0)),
 		rect(w, h, "url(#sky)"),
 	}
 	m := min(w, h)
@@ -336,11 +338,11 @@ func styleScene(w, h float64, pal palette, r rng, o *options) []string {
 	for range stars {
 		out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s" opacity="%.2f"/>`,
 			num(r.uniform(0, w)), num(r.uniform(0, horizon*0.6)), num(m*r.uniform(0.0008, 0.0022)),
-			pal.sample(1, 0.1, 0), r.uniform(0.3, 0.9)))
+			pal.Sample(1, 0.1, 0), r.uniform(0.3, 0.9)))
 	}
 	out = append(out, fmt.Sprintf(`<circle%s cx="%s" cy="%s" r="%s" fill="%s"/>`, featherMark,
 		num(w*r.uniform(0.2, 0.8)), num(horizon-m*r.uniform(-0.04, 0.22)),
-		num(m*r.uniform(0.06, 0.13)), pal.sample(1, 0.06, 0)))
+		num(m*r.uniform(0.06, 0.13)), pal.Sample(1, 0.06, 0)))
 	count := orDefault(o.layers, r.between(4, 6))
 	segs := r.between(14, 26)
 	if smooth {
@@ -361,7 +363,7 @@ func styleScene(w, h float64, pal palette, r rng, o *options) []string {
 		if smooth {
 			d = smoothPath(pts, false)
 		}
-		col := pal.sample(0.62*math.Pow(1-f, 1.3), -0.03*f, 0)
+		col := pal.Sample(0.62*math.Pow(1-f, 1.3), -0.03*f, 0)
 		out = append(out, fmt.Sprintf(`<path%s d="%s L%s,%s L0,%s Z" fill="%s"/>`,
 			featherMark, d, num(w), num(h*1.5), num(h*1.5), col))
 	}
@@ -372,7 +374,7 @@ var shapes = []string{"circle", "ring", "blob", "triangle", "square", "diamond",
 	"star", "moon", "arch", "sunrise"}
 
 // styleShape draws one shape on a plain background.
-func styleShape(w, h float64, pal palette, r rng, o *options) []string {
+func styleShape(w, h float64, pal palette.Palette, r rng, o *options) []string {
 	kind := o.shape
 	if kind == "random" {
 		kind = shapes[r.IntN(len(shapes))]
@@ -424,10 +426,10 @@ func styleShape(w, h float64, pal palette, r rng, o *options) []string {
 		}
 	}
 	nest := max(1, o.nest)
-	out := []string{rect(w, h, pal.hex(0))}
+	out := []string{rect(w, h, pal.Hex(0))}
 	if nest > 1 || len(pal) <= 2 {
 		for i := range nest {
-			out = append(out, placed(d, cx, cy, radius*(1-float64(i)/float64(nest)), pal.fg(i), rot, extra))
+			out = append(out, placed(d, cx, cy, radius*(1-float64(i)/float64(nest)), pal.FG(i), rot, extra))
 		}
 		return out
 	}
@@ -437,22 +439,22 @@ func styleShape(w, h float64, pal palette, r rng, o *options) []string {
 		ang = *o.angle
 	}
 	dx, dy := math.Cos(ang*math.Pi/180)/2, math.Sin(ang*math.Pi/180)/2
-	var stops string
+	var gs string
 	if o.fill == "bands" { // equal bands with hard edges (flag look)
 		k := len(pal) - 1
 		for i := range k {
-			c := pal.fg(i)
-			stops += fmt.Sprintf(`<stop offset="%.2f%%" stop-color="%s"/><stop offset="%.2f%%" stop-color="%s"/>`,
+			c := pal.FG(i)
+			gs += fmt.Sprintf(`<stop offset="%.2f%%" stop-color="%s"/><stop offset="%.2f%%" stop-color="%s"/>`,
 				100*float64(i)/float64(k), c, 100*float64(i+1)/float64(k), c)
 		}
 	} else {
-		stops = pal.stops(4*(len(pal)-2), 1)
+		gs = stops(pal, 4*(len(pal)-2), 1)
 	}
 	x1, y1, x2, y2 := 0.5-dx, 0.5-dy, 0.5+dx, 0.5+dy
 	if kind == "sunrise" { // only the top part of the disc is in view
 		x1, y1, x2, y2 = 0.5, 0, 0.5, 0.425
 	}
 	out = append(out, fmt.Sprintf(`<defs><linearGradient id="sg" x1="%.3f" y1="%.3f" x2="%.3f" y2="%.3f">%s</linearGradient></defs>`,
-		x1, y1, x2, y2, stops))
+		x1, y1, x2, y2, gs))
 	return append(out, placed(d, cx, cy, radius, "url(#sg)", rot, extra))
 }
