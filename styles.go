@@ -415,6 +415,8 @@ func styleShape(w, h float64, pal palette, r rng, o *options) []string {
 	case "moon":
 		d, rot = "M0,-1000A1000,1000 0 0 0 0,1000A1350,1350 0 0 1 0,-1000Z", -30
 		cx += radius * 0.3
+	case "arch":
+		d = "M-600,950 L-600,-350 A600,600 0 0 1 600,-350 L600,950Z"
 	default: // sunrise: a disc that comes up from the bottom edge
 		d, cy = circleD, h+radius*0.15
 		if o.place == "center" {

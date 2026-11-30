@@ -171,3 +171,23 @@ func TestLowpolyAngle(t *testing.T) {
 		t.Error("--angle changed the triangles")
 	}
 }
+
+// Each shape name draws its own path.
+func TestShapesDiffer(t *testing.T) {
+	o, err := parseArgs([]string{"x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pal := mustPalette(t, "000", "fff", "f00")
+	path := regexp.MustCompile(`<path [^>]*>`)
+	seen := map[string]string{}
+	for _, s := range shapes {
+		o.shape = s
+		_, svg, _ := buildSVG("shape", 320, 180, pal, "1", o, nil, false)
+		d := path.FindString(svg)
+		if prev, ok := seen[d]; ok {
+			t.Errorf("shape %s draws the same path as %s", s, prev)
+		}
+		seen[d] = s
+	}
+}
