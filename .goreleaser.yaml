@@ -1,0 +1,64 @@
+# Release build: `make snapshot` locally, `make release` from the release workflow on a v* tag.
+version: 2
+
+project_name: wallforge
+
+builds:
+  - id: wallforge
+    main: ./cmd/wallforge
+    binary: wallforge
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # The same values as the Makefile's LDFLAGS.
+    ldflags:
+      - -s -w
+      - -X github.com/0mega24/wallforge/internal/version.Version={{ .Version }}
+      - -X github.com/0mega24/wallforge/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/0mega24/wallforge/internal/version.Date={{ .Date }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md, palettes/*]
+
+checksum:
+  name_template: checksums.txt
+
+nfpms:
+  - id: packages
+    package_name: wallforge
+    file_name_template: "{{ .ConventionalFileName }}"
+    vendor: 0mega24
+    homepage: https://github.com/0mega24/wallforge
+    maintainer: 0mega24 <0mega24@users.noreply.github.com>
+    description: Wallpapers from your colour palette, as SVG or PNG.
+    license: MIT
+    formats: [deb, rpm, archlinux]
+    contents:
+      - src: palettes/*
+        dst: /usr/share/wallforge/palettes/
+      - src: LICENSE
+        dst: /usr/share/licenses/wallforge/LICENSE
+    # PNG output needs rsvg-convert; SVG output needs nothing. The package names differ.
+    overrides:
+      deb:
+        suggests: [librsvg2-bin]
+      rpm:
+        suggests: [librsvg2-tools]
+      archlinux:
+        suggests: [librsvg]
+
+changelog:
+  use: github
+  groups:
+    - title: Features
+      regexp: '^feat'
+    - title: Fixes
+      regexp: '^fix'
+    - title: Other
+      regexp: '.*'
+
+release:
+  draft: true # a person checks the notes and the files, then publishes
