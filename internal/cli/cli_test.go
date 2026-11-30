@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -62,7 +62,7 @@ func TestRunWritesFiles(t *testing.T) {
 	dir := t.TempDir()
 	var out bytes.Buffer
 	args := []string{"-", "-t", "all", "-m", "200x100", "100x100", "--seed", "x", "-o", filepath.Join(dir, "sub", "w.svg")}
-	if err := run(args, strings.NewReader("#141b3c\n3a2a6b\nf8c773\n"), &out); err != nil {
+	if err := Run(args, strings.NewReader("#141b3c\n3a2a6b\nf8c773\n"), &out); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := strings.Count(out.String(), "\n"), 3*len(render.StyleNames()); got != want {
@@ -79,7 +79,7 @@ func TestSeedText(t *testing.T) {
 	for _, seed := range []string{"a--b", "<&>", ""} {
 		var out bytes.Buffer
 		path := filepath.Join(dir, "w.svg")
-		if err := run([]string{"000", "fff", "--seed", seed, "-o", path}, nil, &out); err != nil {
+		if err := Run([]string{"000", "fff", "--seed", seed, "-o", path}, nil, &out); err != nil {
 			t.Fatal(err)
 		}
 		if !strings.HasSuffix(strings.TrimSpace(out.String()), "seed="+seed) {

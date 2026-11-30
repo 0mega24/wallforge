@@ -1,7 +1,7 @@
 .PHONY: build test lint fmt fmt-check check clean gallery
 
 build:
-	go build -o bin/wallforge .
+	go build -o bin/wallforge ./cmd/wallforge
 
 test:
 	go test -race -count=1 ./...

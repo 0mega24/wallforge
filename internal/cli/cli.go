@@ -1,5 +1,5 @@
-// Command wallforge is a vector wallpaper generator: colours in, SVG or PNG out.
-package main
+// Package cli reads the wallforge command line and writes the wallpaper files.
+package cli
 
 import (
 	"cmp"
@@ -362,7 +362,8 @@ func readColors(args []string, stdin io.Reader) ([]golor.Color, error) {
 	return cols, nil
 }
 
-func run(args []string, stdin io.Reader, stdout io.Writer) error {
+// Run runs wallforge with the arguments after the program name.
+func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 	o, err := parseArgs(args)
 	if err != nil {
 		return err
@@ -440,11 +441,4 @@ func run(args []string, stdin io.Reader, stdout io.Writer) error {
 		}
 	}
 	return nil
-}
-
-func main() {
-	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "wallforge: error:", err)
-		os.Exit(2)
-	}
 }
