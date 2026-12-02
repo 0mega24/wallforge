@@ -40,6 +40,34 @@ make build                                  # with Nix: ./bin/wallforge
 go build -o wallforge ./cmd/wallforge       # with Go 1.27 or newer only
 ```
 
+### Nix
+
+```sh
+nix run github:0mega24/wallforge -- --version   # try it
+nix profile install github:0mega24/wallforge  # install it
+```
+
+The Nix package includes `rsvg-convert` for PNG output, and its palettes in `share/wallforge/palettes`.
+
+<details>
+<summary>NixOS module</summary>
+
+```nix
+# flake.nix
+inputs.wallforge = {
+  url = "github:0mega24/wallforge";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+
+# a NixOS module with access to inputs
+imports = [ inputs.wallforge.nixosModules.default ];
+programs.wallforge.enable = true;
+```
+
+The flake also gives `overlays.default`, which adds `pkgs.wallforge`.
+
+</details>
+
 SVG output needs only the binary. PNG output needs one SVG converter: `rsvg-convert` (package
 `librsvg`, the tested one), `resvg`, `inkscape` or `magick`. wallforge uses the first that it finds.
 
