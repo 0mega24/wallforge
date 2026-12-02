@@ -18,7 +18,7 @@ concurrency:
 jobs:
   check:
     if: github.event.pull_request.draft != true
-    runs-on: [self-hosted, nixmox, fast]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
