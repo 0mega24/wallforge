@@ -32,6 +32,11 @@ var styles = []struct {
 	{"gradient", styleGradient},
 	{"scene", styleScene},
 	{"shape", styleShape},
+	{"voronoi", styleVoronoi},
+	{"hexagons", styleHexagons},
+	{"cubes", styleCubes},
+	{"chevrons", styleChevrons},
+	{"halftone", styleHalftone},
 }
 
 // StyleNames lists the styles in a fixed order.
@@ -129,13 +134,8 @@ func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *Options) []string
 			}
 		}
 	}
-	ang := r.uniform(0, 2*math.Pi) // always drawn, so the layout stays the same for a seed
-	if o.Angle != nil {
-		ang = *o.Angle * math.Pi / 180
-	}
-	ux, uy := math.Cos(ang), math.Sin(ang)
-	span := math.Abs(ux)*w + math.Abs(uy)*h
-	out := []string{`<g stroke-width="1" stroke-linejoin="round">`}
+	pos := gradPos(w, h, r, o)
+	out := []string{cellGroup}
 	for y := range rows {
 		for x := range cols {
 			a, b := grid[y][x], grid[y][x+1]
@@ -145,16 +145,37 @@ func styleLowpoly(w, h float64, pal palette.Palette, r rng, o *Options) []string
 				tris = [2][3]point{{a, b, d}, {b, e, d}}
 			}
 			for _, tri := range tris {
-				cx := (tri[0].x+tri[1].x+tri[2].x)/3 - w/2
-				cy := (tri[0].y+tri[1].y+tri[2].y)/3 - h/2
-				col := pal.Sample(0.5+(cx*ux+cy*uy)/span, r.uniform(-0.035, 0.035), 0)
-				pts := strings.TrimPrefix(strings.ReplaceAll(linePath(tri[:]), " L", " "), "M")
-				// A stroke in the fill colour hides hairline gaps between triangles.
-				out = append(out, fmt.Sprintf(`<polygon points="%s" fill="%s" stroke="%s"/>`, pts, col, col))
+				cx := (tri[0].x + tri[1].x + tri[2].x) / 3
+				cy := (tri[0].y + tri[1].y + tri[2].y) / 3
+				out = append(out, polygon(tri[:], pal.Sample(pos(cx, cy), r.uniform(-0.035, 0.035), 0)))
 			}
 		}
 	}
 	return append(out, "</g>")
+}
+
+// cellGroup opens a group for polygon cells.
+const cellGroup = `<g stroke-width="1" stroke-linejoin="round">`
+
+// polygon is a filled cell. A stroke in the fill colour hides hairline gaps between cells.
+func polygon(pts []point, fill string) string {
+	parts := make([]string, len(pts))
+	for i, p := range pts {
+		parts[i] = num(p.x) + "," + num(p.y)
+	}
+	return fmt.Sprintf(`<polygon points="%s" fill="%s" stroke="%s"/>`, strings.Join(parts, " "), fill, fill)
+}
+
+// gradPos gives the position (0..1) of a point along a direction across the canvas: --angle,
+// or random. The angle is always drawn, so the layout stays the same for a seed.
+func gradPos(w, h float64, r rng, o *Options) func(x, y float64) float64 {
+	ang := r.uniform(0, 2*math.Pi)
+	if o.Angle != nil {
+		ang = *o.Angle * math.Pi / 180
+	}
+	ux, uy := math.Cos(ang), math.Sin(ang)
+	span := math.Abs(ux)*w + math.Abs(uy)*h
+	return func(x, y float64) float64 { return 0.5 + ((x-w/2)*ux+(y-h/2)*uy)/span }
 }
 
 func styleBlobs(w, h float64, pal palette.Palette, r rng, o *Options) []string {
@@ -469,4 +490,140 @@ func styleShape(w, h float64, pal palette.Palette, r rng, o *Options) []string {
 	out = append(out, fmt.Sprintf(`<defs><linearGradient id="sg" x1="%.3f" y1="%.3f" x2="%.3f" y2="%.3f">%s</linearGradient></defs>`,
 		x1, y1, x2, y2, gs))
 	return append(out, placed(d, cx, cy, radius, "url(#sg)", rot, extra))
+}
+
+// clipNearer keeps the part of the convex polygon pts that is nearer to a than to b
+// (one Sutherland-Hodgman step on the bisector of a and b).
+func clipNearer(pts []point, a, b point) []point {
+	nx, ny := b.x-a.x, b.y-a.y
+	c := (b.x*b.x + b.y*b.y - a.x*a.x - a.y*a.y) / 2
+	side := func(p point) float64 { return p.x*nx + p.y*ny - c } // <= 0: nearer to a
+	var out []point
+	for i, p := range pts {
+		q := pts[(i+1)%len(pts)]
+		sp, sq := side(p), side(q)
+		if sp <= 0 {
+			out = append(out, p)
+		}
+		if (sp <= 0) != (sq <= 0) {
+			t := sp / (sp - sq)
+			out = append(out, point{p.x + (q.x-p.x)*t, p.y + (q.y-p.y)*t})
+		}
+	}
+	return out
+}
+
+// styleVoronoi splits the canvas into the cells of random points, coloured along a gradient.
+func styleVoronoi(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	sites := make([]point, orDefault(o.Density, r.between(30, 90)))
+	for i := range sites {
+		sites[i] = point{r.uniform(0, w), r.uniform(0, h)}
+	}
+	pos := gradPos(w, h, r, o)
+	out := []string{cellGroup}
+	for i, s := range sites {
+		cell := []point{{0, 0}, {w, 0}, {w, h}, {0, h}}
+		for j, t := range sites {
+			if j != i && len(cell) > 0 {
+				cell = clipNearer(cell, s, t)
+			}
+		}
+		if len(cell) >= 3 {
+			out = append(out, polygon(cell, pal.Sample(pos(s.x, s.y), r.uniform(-0.035, 0.035), 0)))
+		}
+	}
+	return append(out, "</g>")
+}
+
+// hexGrid gives the centres of a pointy-top hexagon grid with circumradius rad that covers w×h.
+func hexGrid(w, h, rad float64) []point {
+	dx, dy := rad*math.Sqrt(3), rad*1.5
+	var pts []point
+	for row := 0; float64(row-1)*dy < h+rad; row++ {
+		off := float64(row%2) * dx / 2
+		for x := -dx + off; x < w+dx; x += dx {
+			pts = append(pts, point{x, float64(row-1) * dy})
+		}
+	}
+	return pts
+}
+
+// hexCorners lists the corners of a pointy-top hexagon from the top, clockwise.
+func hexCorners(c point, rad float64) []point {
+	pts := make([]point, 6)
+	for k := range pts {
+		a := -math.Pi/2 + math.Pi/3*float64(k)
+		pts[k] = point{c.x + rad*math.Cos(a), c.y + rad*math.Sin(a)}
+	}
+	return pts
+}
+
+// styleHexagons draws a honeycomb coloured along a gradient, with or without gaps.
+func styleHexagons(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	rad := max(w, h) / float64(orDefault(o.Density, r.between(8, 18))) / math.Sqrt(3)
+	scale := pick(r, 1, 1, 0.88)
+	pos := gradPos(w, h, r, o)
+	lo := min(1, len(pal)-1) // colour 0 shows in the gaps
+	out := []string{rect(w, h, pal.Hex(0)), cellGroup}
+	for _, c := range hexGrid(w, h, rad) {
+		out = append(out, polygon(hexCorners(c, rad*scale), pal.Sample(pos(c.x, c.y), r.uniform(-0.035, 0.035), lo)))
+	}
+	return append(out, "</g>")
+}
+
+// styleCubes draws isometric cubes: each hexagon is three faces with a light top and a dark side.
+func styleCubes(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	rad := max(w, h) / float64(orDefault(o.Density, r.between(8, 18))) / math.Sqrt(3)
+	pos := gradPos(w, h, r, o)
+	out := []string{cellGroup}
+	for _, c := range hexGrid(w, h, rad) {
+		v := hexCorners(c, rad)
+		t, j := pos(c.x, c.y), r.uniform(-0.035, 0.035)
+		out = append(out,
+			polygon([]point{c, v[5], v[0], v[1]}, pal.Sample(t, j+0.08, 0)),
+			polygon([]point{c, v[1], v[2], v[3]}, pal.Sample(t, j-0.08, 0)),
+			polygon([]point{c, v[3], v[4], v[5]}, pal.Sample(t, j, 0)))
+	}
+	return append(out, "</g>")
+}
+
+// styleChevrons draws horizontal zigzag bands.
+func styleChevrons(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	count := orDefault(o.Layers, r.between(6, max(10, 3*len(pal))))
+	band := h / float64(count)
+	teeth := r.between(4, 10)
+	amp := band * r.uniform(0.4, 1.2)
+	var out []string
+	for i := range count + 1 { // the first band starts above the top edge and covers it
+		y := band*float64(i) - amp
+		pts := make([]point, 2*teeth+1)
+		for k := range pts {
+			pts[k] = point{w * float64(k) / float64(2*teeth), y + amp*float64(k%2)}
+		}
+		out = append(out, fmt.Sprintf(`<path%s d="%s L%s,%s L0,%s Z" fill="%s"/>`,
+			featherMark, linePath(pts), num(w), num(h*1.5), num(h*1.5), pal.Hex(i)))
+	}
+	return out
+}
+
+// styleHalftone draws a grid of dots that grow along a gradient.
+func styleHalftone(w, h float64, pal palette.Palette, r rng, o *Options) []string {
+	cell := max(w, h) / float64(orDefault(o.Density, r.between(30, 70)))
+	dy := cell * math.Sqrt(3) / 2
+	pos := gradPos(w, h, r, o)
+	lo := min(1, len(pal)-1)
+	out := []string{rect(w, h, pal.Hex(0)), "<g" + featherMark + ">"}
+	for row := 0; float64(row)*dy < h+cell; row++ {
+		for x := float64(row%2) * cell / 2; x < w+cell; x += cell {
+			y := float64(row) * dy
+			t := min(1, max(0, pos(x, y))) // points past the edge fall outside 0..1
+			rad := cell * 0.6 * t          // above 0.5, the largest dots touch
+			if rad < cell*0.04 {
+				continue
+			}
+			out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
+				num(x), num(y), num(rad), pal.Sample(t, 0, lo)))
+		}
+	}
+	return append(out, "</g>")
 }
