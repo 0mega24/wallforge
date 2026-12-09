@@ -8,7 +8,8 @@ out=docs/gallery
 # style:palette:seed, one picture for each style
 for item in waves:sunset:1 peaks:ridge:3 scene:dawn:2 lowpoly:forest:3 contours:nightcat:2 \
 	rings:neon:3 rays:sunset:2 stripes:dawn:2 tiles:emerald:1 gradient:sunset:3 \
-	mesh:forest:1 blobs:emerald:1 dots:neon:2 shape:mono:2; do
+	mesh:forest:1 blobs:emerald:1 dots:neon:2 shape:mono:2 voronoi:sunset:1 hexagons:forest:1 \
+	cubes:dawn:1 chevrons:emerald:1 halftone:neon:1; do
 	style=${item%%:*} rest=${item#*:}
 	$wf - -t "$style" -s 640x360 --seed "${rest#*:}" -o "$out/style-$style.png" <"palettes/${rest%:*}.txt"
 done

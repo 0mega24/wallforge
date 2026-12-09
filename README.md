@@ -1,7 +1,7 @@
 <p align="center">
   <b>Wallpapers from your colour palette.</b><br>
   Give it a set of hex colours and a resolution. Get a true vector SVG or a PNG at that size.<br>
-  14 styles, 11 shapes, 4 effects, and one seamless picture across all your monitors.
+  19 styles, 11 shapes, 4 effects, and one seamless picture across all your monitors.
 </p>
 
 <p align="center">
@@ -77,7 +77,7 @@ SVG output needs only the binary. PNG output needs one SVG converter: `rsvg-conv
 # A 4K SVG with layered waves
 wallforge 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -s 3840x2160 -o wall.svg
 
-# Colours from a file, all 14 styles at once
+# Colours from a file, all 19 styles at once
 wallforge - -t all -o out/wall.png < palettes/sunset.txt
 
 # One picture across two monitors, then set it with feh
@@ -95,7 +95,7 @@ ramp from dark to light gives the best pictures (`--sort` makes one). One colour
 
 ## Styles
 
-`-t NAME` selects a style, `-t random` selects one from the seed, `-t all` makes all 14. Under each
+`-t NAME` selects a style, `-t random` selects one from the seed, `-t all` makes all 19. Under each
 style are the options that change it.
 
 <table>
@@ -121,6 +121,15 @@ style are the options that change it.
   </tr>
   <tr>
     <td align="center"><img alt="dots: circles of different sizes" src="docs/gallery/style-dots.png" width="260"><br><code>dots</code><br><sub>--density</sub></td>
+    <td align="center"><img alt="voronoi: cells around random points with a colour gradient" src="docs/gallery/style-voronoi.png" width="260"><br><code>voronoi</code><br><sub>--density --angle</sub></td>
+    <td align="center"><img alt="hexagons: honeycomb with a colour gradient" src="docs/gallery/style-hexagons.png" width="260"><br><code>hexagons</code><br><sub>--density --angle</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img alt="cubes: isometric cubes with light and dark faces" src="docs/gallery/style-cubes.png" width="260"><br><code>cubes</code><br><sub>--density --angle</sub></td>
+    <td align="center"><img alt="chevrons: zigzag bands" src="docs/gallery/style-chevrons.png" width="260"><br><code>chevrons</code><br><sub>--layers</sub></td>
+    <td align="center"><img alt="halftone: a grid of dots that grow along a gradient" src="docs/gallery/style-halftone.png" width="260"><br><code>halftone</code><br><sub>--density --angle</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img alt="shape: one shape, here the moon" src="docs/gallery/style-shape.png" width="260"><br><code>shape</code><br><sub>see below</sub></td>
   </tr>
 </table>
@@ -151,8 +160,8 @@ gradient, or as flag bands with `--fill bands`. `--nest N` draws N copies, one i
 ## Effects
 
 All effects work together and with each style. Feather and blur are a percentage of the short side, so
-a picture looks the same at 1080p and at 4K. Feather has no effect on `lowpoly`, `tiles`, `mesh` and
-`gradient`.
+a picture looks the same at 1080p and at 4K. Feather has no effect on `lowpoly`, `voronoi`,
+`hexagons`, `cubes`, `tiles`, `mesh` and `gradient`.
 
 <table>
   <tr>
@@ -215,8 +224,8 @@ wallforge - -m 3840x2160+0+0@163 2560x1440+640+2160@109 -t scene -o wall.png < p
 | `--vignette-color HEX` | `000000` | Vignette colour |
 | `--grain [0-1]` | `0` | Noise texture. `0.15` without a value |
 | `--layers N` | by style | Layers, bands, rings or rays |
-| `--density N` | by style | `lowpoly`, `tiles`: cells. `blobs`, `dots`, `mesh`: shapes. `scene`: stars |
-| `--angle DEG` | by style | `stripes`, `gradient`, `lowpoly` and the `shape` fill. `90` is top to bottom |
+| `--density N` | by style | `lowpoly`, `hexagons`, `cubes`, `halftone`, `tiles`: cells. `voronoi`: points. `blobs`, `dots`, `mesh`: shapes. `scene`: stars |
+| `--angle DEG` | by style | `stripes`, `gradient`, `lowpoly`, `voronoi`, `hexagons`, `cubes`, `halftone` and the `shape` fill. `90` is top to bottom |
 | `--horizon PCT` | 50 to 66 | `scene`: horizon height from the top |
 | `--dir SIDE` | `bottom` | `waves`, `peaks`: `bottom`, `top`, `left`, `right` or `random` |
 | `--shape NAME` | `random` | `shape`: one of the 11 shapes |
