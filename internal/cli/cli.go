@@ -54,9 +54,10 @@ effects (sizes are a percentage of the short side):
 
 shape options:
   --layers N               number of layers, bands, rings or rays
-  --density N              lowpoly/tiles: cells; blobs/dots/mesh: number of shapes;
-                           scene: number of stars
-  --angle DEG              angle in degrees (stripes, gradient, lowpoly, shape fill)
+  --density N              lowpoly/hexagons/cubes/halftone/tiles: cells; voronoi: points;
+                           blobs/dots/mesh: number of shapes; scene: number of stars
+  --angle DEG              angle in degrees (stripes, gradient, lowpoly, voronoi, hexagons,
+                           cubes, halftone, shape fill)
   --horizon PCT            style 'scene': horizon height, percentage from the top
   --dir SIDE               waves/peaks: bottom, top, left, right or random (default: bottom)
   --shape NAME             style 'shape': which shape, or random (default: random)

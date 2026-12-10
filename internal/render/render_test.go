@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -130,5 +131,29 @@ func TestCropOutputSize(t *testing.T) {
 		&Crop{X: 200, W: 200, H: 200, OutW: 100, OutH: 100}, false)
 	if want := `width="100" height="100" viewBox="200 0 200 200"`; !strings.Contains(svg, want) {
 		t.Errorf("svg root lacks %s:\n%.200s", want, svg)
+	}
+}
+
+// Voronoi cells cover the canvas with no gap and no overlap.
+func TestVoronoiCoversCanvas(t *testing.T) {
+	o := DefaultOptions()
+	_, svg, _ := Build("voronoi", 320, 180, mustPalette(t, "000", "fff"), "1", &o, nil, false)
+	sum := 0.0
+	for _, m := range regexp.MustCompile(`points="([^"]*)"`).FindAllStringSubmatch(svg, -1) {
+		var pts []point
+		for _, xy := range strings.Fields(m[1]) {
+			var p point
+			if _, err := fmt.Sscanf(xy, "%g,%g", &p.x, &p.y); err != nil {
+				t.Fatal(err)
+			}
+			pts = append(pts, p)
+		}
+		for i, p := range pts { // shoelace formula
+			q := pts[(i+1)%len(pts)]
+			sum += (p.x*q.y - q.x*p.y) / 2
+		}
+	}
+	if want := 320.0 * 180; math.Abs(math.Abs(sum)-want) > want*0.005 {
+		t.Errorf("cell area = %.0f, want %.0f", sum, want)
 	}
 }
