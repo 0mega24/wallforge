@@ -31,33 +31,14 @@ func styleShape(w, h float64, pal palette.Palette, r Rand, o *Options) []string 
 	default:
 		cx, cy = w*o.PlaceX/100, h*o.PlaceY/100
 	}
-	rot, extra := 0.0, ""
-	var d string
+	d, rot, extra := shapeD(kind, r)
 	switch kind {
-	case "circle":
-		d = circleD
-	case "ring":
-		d = circleD + polyD(48, -90, 0, 640)
-		extra = ` fill-rule="evenodd"`
-	case "blob":
-		d = smoothPath(blobPoints(r, 0, 0, 1000, 0.72, 1.18), true)
 	case "triangle":
-		d, cy = polyD(3, -90, 0, 1000), cy+radius*0.2
-	case "square":
-		d = polyD(4, -45, 0, 1000)
-	case "diamond":
-		d = "M0,-1000 L620,0 L0,1000 L-620,0Z"
-	case "hexagon":
-		d = polyD(6, 0, 0, 1000)
-	case "star":
-		d = polyD(5, -90, 0.45, 1000)
+		cy += radius * 0.2
 	case "moon":
-		d, rot = "M0,-1000A1000,1000 0 0 0 0,1000A1350,1350 0 0 1 0,-1000Z", -30
 		cx += radius * 0.3
-	case "arch":
-		d = "M-600,950 L-600,-350 A600,600 0 0 1 600,-350 L600,950Z"
-	default: // sunrise: a disc that comes up from the bottom edge
-		d, cy = circleD, h+radius*0.15
+	case "sunrise": // a disc that comes up from the bottom edge
+		cy = h + radius*0.15
 		if o.Place == "center" {
 			cx = w / 2
 		}
@@ -94,4 +75,30 @@ func styleShape(w, h float64, pal palette.Palette, r Rand, o *Options) []string 
 	out = append(out, fmt.Sprintf(`<defs><linearGradient id="sg" x1="%.3f" y1="%.3f" x2="%.3f" y2="%.3f">%s</linearGradient></defs>`,
 		x1, y1, x2, y2, gs))
 	return append(out, placed(d, cx, cy, radius, "url(#sg)", rot, extra))
+}
+
+// shapeD gives the radius-1000 path of a shape, its own rotation and extra path attributes.
+func shapeD(kind string, r Rand) (d string, rot float64, extra string) {
+	switch kind {
+	case "ring":
+		return circleD + polyD(48, -90, 0, 640), 0, ` fill-rule="evenodd"`
+	case "blob":
+		return smoothPath(blobPoints(r, 0, 0, 1000, 0.72, 1.18), true), 0, ""
+	case "triangle":
+		return polyD(3, -90, 0, 1000), 0, ""
+	case "square":
+		return polyD(4, -45, 0, 1000), 0, ""
+	case "diamond":
+		return "M0,-1000 L620,0 L0,1000 L-620,0Z", 0, ""
+	case "hexagon":
+		return polyD(6, 0, 0, 1000), 0, ""
+	case "star":
+		return polyD(5, -90, 0.45, 1000), 0, ""
+	case "moon":
+		return "M0,-1000A1000,1000 0 0 0 0,1000A1350,1350 0 0 1 0,-1000Z", -30, ""
+	case "arch":
+		return "M-600,950 L-600,-350 A600,600 0 0 1 600,-350 L600,950Z", 0, ""
+	default: // circle and sunrise
+		return circleD, 0, ""
+	}
 }

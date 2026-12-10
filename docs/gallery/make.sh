@@ -36,3 +36,6 @@ effects grain --grain 0.5
 # One picture across three monitors
 $wf - -m 1280x720 960x540 540x960 --align bottom -t scene --seed 4 -o "$out/monitor.png" <palettes/nightcat.txt
 
+
+# Halftone with another dot shape
+$wf - -t halftone --shape hexagon --rotate 30 -s 640x360 --seed 1 -o "$out/halftone-hexagon.png" <palettes/sunset.txt
