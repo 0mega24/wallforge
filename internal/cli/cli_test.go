@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/0mega24/wallforge/internal/render"
+	"github.com/0mega24/wallforge/internal/style"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -65,7 +66,7 @@ func TestRunWritesFiles(t *testing.T) {
 	if err := Run(args, strings.NewReader("#141b3c\n3a2a6b\nf8c773\n"), &out); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := strings.Count(out.String(), "\n"), 3*len(render.StyleNames()); got != want {
+	if got, want := strings.Count(out.String(), "\n"), 3*len(style.Names()); got != want {
 		t.Errorf("printed %d lines, want %d", got, want)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "sub", "w-scene-2.svg")); err != nil {
