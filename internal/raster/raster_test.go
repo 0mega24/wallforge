@@ -11,6 +11,7 @@ import (
 
 	"github.com/0mega24/wallforge/internal/palette"
 	"github.com/0mega24/wallforge/internal/render"
+	"github.com/0mega24/wallforge/internal/style"
 )
 
 // A scaled monitor crop comes out at its own pixel size, also on the rsvg crop path (blur).
@@ -19,7 +20,7 @@ func TestScaledCrop(t *testing.T) {
 		t.Skip("rsvg-convert not installed")
 	}
 	pal := palette.New([]golor.Color{golor.RGB(0, 0, 0), golor.RGB(255, 255, 255)})
-	o := render.DefaultOptions()
+	o := style.DefaultOptions()
 	o.Blur = 1
 	c := &render.Crop{X: 200, W: 200, H: 200, OutW: 100, OutH: 100}
 	draw := func(full bool) (string, string, int) {

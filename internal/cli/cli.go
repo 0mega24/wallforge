@@ -21,6 +21,7 @@ import (
 	"github.com/0mega24/wallforge/internal/palette"
 	"github.com/0mega24/wallforge/internal/raster"
 	"github.com/0mega24/wallforge/internal/render"
+	"github.com/0mega24/wallforge/internal/style"
 	"github.com/0mega24/wallforge/internal/version"
 )
 
@@ -76,7 +77,7 @@ type options struct {
 	monitors                     []string
 	align, style, output, seed   string
 	sort, help, seedSet, version bool
-	render.Options
+	style.Options
 }
 
 var (
@@ -98,7 +99,7 @@ func oneOf(flag, v string, choices ...string) error {
 func parseArgs(args []string) (*options, error) {
 	o := &options{
 		w: 1920, h: 1080, align: "top", style: "waves", output: "wallpaper.svg",
-		Options: render.DefaultOptions(),
+		Options: style.DefaultOptions(),
 	}
 	size := "1920x1080"
 	vigColor := "000000"
@@ -242,9 +243,9 @@ func parseArgs(args []string) (*options, error) {
 	}
 	for _, c := range []error{
 		oneOf("--align", o.align, "top", "center", "bottom"),
-		oneOf("--style", o.style, append(render.StyleNames(), "random", "all")...),
+		oneOf("--style", o.style, append(style.Names(), "random", "all")...),
 		oneOf("--dir", o.Dir, "bottom", "top", "left", "right", "random"),
-		oneOf("--shape", o.Shape, append(render.ShapeNames(), "random")...),
+		oneOf("--shape", o.Shape, append(style.ShapeNames(), "random")...),
 		oneOf("--fill", o.Fill, "gradient", "bands"),
 	} {
 		if c != nil {
@@ -538,17 +539,17 @@ func Run(args []string, stdin io.Reader, stdout io.Writer) error {
 
 	names := []string{o.style}
 	if o.style == "all" {
-		names = render.StyleNames()
+		names = style.Names()
 	}
-	for _, style := range names {
+	for _, styleName := range names {
 		for _, out := range outs {
 			name := root
 			if o.style == "all" {
-				name += "-" + style
+				name += "-" + styleName
 			}
 			path := name + out.suffix + ext
 			draw := func(full bool) (string, string, int) {
-				return render.Build(style, w, h, pal, seed, &o.Options, out.crop, full)
+				return render.Build(styleName, w, h, pal, seed, &o.Options, out.crop, full)
 			}
 			var used string
 			if ext == ".svg" {
