@@ -127,7 +127,7 @@ style are the options that change it.
   <tr>
     <td align="center"><img alt="cubes: isometric cubes with light and dark faces" src="docs/gallery/style-cubes.png" width="260"><br><code>cubes</code><br><sub>--density --angle</sub></td>
     <td align="center"><img alt="chevrons: zigzag bands" src="docs/gallery/style-chevrons.png" width="260"><br><code>chevrons</code><br><sub>--layers</sub></td>
-    <td align="center"><img alt="halftone: a grid of dots that grow along a gradient" src="docs/gallery/style-halftone.png" width="260"><br><code>halftone</code><br><sub>--density --angle</sub></td>
+    <td align="center"><img alt="halftone: a grid of dots that grow along a gradient" src="docs/gallery/style-halftone.png" width="260"><br><code>halftone</code><br><sub>--density --angle --shape --rotate</sub></td>
   </tr>
   <tr>
     <td align="center"><img alt="shape: one shape, here the moon" src="docs/gallery/style-shape.png" width="260"><br><code>shape</code><br><sub>see below</sub></td>
@@ -156,6 +156,10 @@ gradient, or as flag bands with `--fill bands`. `--nest N` draws N copies, one i
     <td align="center"><img alt="A sunrise with a gradient fill" src="docs/gallery/shape-sunrise.png" width="190"><br><code>sunrise</code></td>
   </tr>
 </table>
+
+`-t halftone --shape NAME` uses one of these shapes as the dot, and `--rotate DEG` turns each dot.
+
+<img alt="halftone with hexagon dots turned by 30 degrees" src="docs/gallery/halftone-hexagon.png" width="390">
 
 ## Effects
 
@@ -228,7 +232,8 @@ wallforge - -m 3840x2160+0+0@163 2560x1440+640+2160@109 -t scene -o wall.png < p
 | `--angle DEG` | by style | `stripes`, `gradient`, `lowpoly`, `voronoi`, `hexagons`, `cubes`, `halftone` and the `shape` fill. `90` is top to bottom |
 | `--horizon PCT` | 50 to 66 | `scene`: horizon height from the top |
 | `--dir SIDE` | `bottom` | `waves`, `peaks`: `bottom`, `top`, `left`, `right` or `random` |
-| `--shape NAME` | `random` | `shape`: one of the 11 shapes |
+| `--shape NAME` | `random` | `shape`: one of the 11 shapes. `halftone`: the dot shape, `circle` by default |
+| `--rotate DEG` | `0` | `halftone`: turn each dot |
 | `--shape-size PCT` | `50` | `shape`: size as a percentage of the short side |
 | `--fill gradient\|bands` | `gradient` | `shape`: fill type |
 | `--nest N` | `1` | `shape`: nested copies |

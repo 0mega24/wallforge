@@ -91,12 +91,12 @@ func pick[T any](r Rand, xs ...T) T { return xs[r.IntN(len(xs))] }
 
 // Options are the drawing options. Pointers mark values that have no default.
 type Options struct {
-	Feather, Blur, Vignette, Grain float64
-	VignetteColor                  string
-	Layers, Density, Nest          int
-	Angle, Horizon                 *float64
-	Dir, Shape, Fill, Place        string
-	ShapeSize, PlaceX, PlaceY      float64
+	Feather, Blur, Vignette, Grain    float64
+	VignetteColor                     string
+	Layers, Density, Nest             int
+	Angle, Horizon                    *float64
+	Dir, Shape, Fill, Place           string
+	ShapeSize, PlaceX, PlaceY, Rotate float64
 }
 
 // DefaultOptions are the options when the user gives none.

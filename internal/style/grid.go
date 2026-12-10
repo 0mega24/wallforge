@@ -44,7 +44,16 @@ func styleHalftone(w, h float64, pal palette.Palette, r Rand, o *Options) []stri
 	dy := cell * math.Sqrt(3) / 2
 	pos := gradPos(w, h, r, o)
 	lo := min(1, len(pal)-1)
-	out := []string{rect(w, h, pal.Hex(0)), "<g" + FeatherMark + ">"}
+	out := []string{rect(w, h, pal.Hex(0))}
+	circles := o.Shape == "random" || o.Shape == "circle" // circles unless --shape names another shape
+	var rot float64
+	if !circles {
+		var d, extra string
+		d, rot, extra = shapeD(o.Shape, r)
+		rot += o.Rotate
+		out = append(out, fmt.Sprintf(`<defs><path id="dot" d="%s"%s/></defs>`, d, extra))
+	}
+	out = append(out, "<g"+FeatherMark+">")
 	for row := 0; float64(row)*dy < h+cell; row++ {
 		for x := float64(row%2) * cell / 2; x < w+cell; x += cell {
 			y := float64(row) * dy
@@ -53,8 +62,13 @@ func styleHalftone(w, h float64, pal palette.Palette, r Rand, o *Options) []stri
 			if rad < cell*0.04 {
 				continue
 			}
-			out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
-				Num(x), Num(y), Num(rad), pal.Sample(t, 0, lo)))
+			if circles {
+				out = append(out, fmt.Sprintf(`<circle cx="%s" cy="%s" r="%s" fill="%s"/>`,
+					Num(x), Num(y), Num(rad), pal.Sample(t, 0, lo)))
+			} else {
+				out = append(out, fmt.Sprintf(`<use href="#dot" transform="translate(%s %s) rotate(%s) scale(%.4f)" fill="%s"/>`,
+					Num(x), Num(y), Num(rot), rad/1000, pal.Sample(t, 0, lo)))
+			}
 		}
 	}
 	return append(out, "</g>")

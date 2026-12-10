@@ -105,3 +105,14 @@ func TestVoronoiCoversCanvas(t *testing.T) {
 		t.Errorf("cell area = %.0f, want %.0f", sum, want)
 	}
 }
+
+// --shape and --rotate set the halftone dot: every dot is that shape, turned by that angle.
+func TestHalftoneShape(t *testing.T) {
+	o := DefaultOptions()
+	o.Shape, o.Rotate = "square", 45
+	svg := draw("halftone", mustPalette(t, "000", "fff"), &o)
+	dots, turned := strings.Count(svg, "<use "), strings.Count(svg, "rotate(45)")
+	if dots == 0 || dots != turned || strings.Contains(svg, "<circle") {
+		t.Errorf("%d dots, %d turned by 45, circles: %v", dots, turned, strings.Contains(svg, "<circle"))
+	}
+}

@@ -61,7 +61,9 @@ shape options:
                            cubes, halftone, shape fill)
   --horizon PCT            style 'scene': horizon height, percentage from the top
   --dir SIDE               waves/peaks: bottom, top, left, right or random (default: bottom)
-  --shape NAME             style 'shape': which shape, or random (default: random)
+  --shape NAME             style 'shape': which shape, or random (default: random);
+                           style 'halftone': the dot shape (default: circle)
+  --rotate DEG             style 'halftone': turn each dot by DEG degrees
   --shape-size PCT         style 'shape': size as a percentage of the short side (default: 50)
   --fill gradient|bands    style 'shape': smooth gradient or equal colour bands
   --nest N                 style 'shape': N copies, one in the other (default: 1)
@@ -178,7 +180,7 @@ func parseArgs(args []string) (*options, error) {
 			o.Fill, err = value()
 		case "--place":
 			o.Place, err = value()
-		case "--feather", "--blur", "--angle", "--horizon", "--shape-size":
+		case "--feather", "--blur", "--angle", "--horizon", "--shape-size", "--rotate":
 			if s, err = value(); err == nil {
 				var v float64
 				v, err = finite(s)
@@ -193,6 +195,8 @@ func parseArgs(args []string) (*options, error) {
 					o.Horizon = &v
 				case "--shape-size":
 					o.ShapeSize = v
+				case "--rotate":
+					o.Rotate = v
 				}
 			}
 		case "--layers", "--density", "--nest":
