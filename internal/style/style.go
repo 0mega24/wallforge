@@ -97,6 +97,8 @@ type Options struct {
 	Angle, Horizon                    *float64
 	Dir, Shape, Fill, Place           string
 	ShapeSize, PlaceX, PlaceY, Rotate float64
+	Gradient                          string
+	CenterX, CenterY                  float64
 }
 
 // DefaultOptions are the options when the user gives none.
@@ -104,5 +106,6 @@ func DefaultOptions() Options {
 	return Options{
 		VignetteColor: "#000000", Density: -1, Dir: "bottom", Shape: "random",
 		Fill: "gradient", Place: "center",
+		Gradient: "linear", CenterX: 50, CenterY: 50,
 	}
 }

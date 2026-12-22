@@ -116,3 +116,37 @@ func TestHalftoneShape(t *testing.T) {
 		t.Errorf("%d dots, %d turned by 45, circles: %v", dots, turned, strings.Contains(svg, "<circle"))
 	}
 }
+
+// The radial gradient runs from the centre (0) to the farthest corner (1), and keeps the triangles.
+func TestRadialGradient(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		cx, cy     float64 // centre in percent
+		x, y, want float64 // a point on the 320×180 canvas and its position
+	}{
+		{"centre", 50, 50, 160, 90, 0},
+		{"corner", 50, 50, 0, 0, 1},
+		{"opposite corner", 50, 50, 320, 180, 1},
+		{"moved centre", 25, 50, 80, 90, 0},
+		{"far corner from a moved centre", 0, 0, 320, 180, 1},
+		{"halfway", 0, 0, 160, 90, 0.5},
+	} {
+		o := DefaultOptions()
+		o.Gradient, o.CenterX, o.CenterY = "radial", c.cx, c.cy
+		if got := gradPos(320, 180, NewRand("1"), &o)(c.x, c.y); math.Abs(got-c.want) > 1e-9 {
+			t.Errorf("%s: position = %g, want %g", c.name, got, c.want)
+		}
+	}
+	pal := mustPalette(t, "000000", "ffffff")
+	linear := DefaultOptions()
+	radial := DefaultOptions()
+	radial.Gradient = "radial"
+	a, b := draw("lowpoly", pal, &linear), draw("lowpoly", pal, &radial)
+	points := regexp.MustCompile(`points="[^"]*"`)
+	if a == b {
+		t.Error("radial gave the same lowpoly as linear")
+	}
+	if !slices.Equal(points.FindAllString(a, -1), points.FindAllString(b, -1)) {
+		t.Error("radial changed the triangles")
+	}
+}
