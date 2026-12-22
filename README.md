@@ -105,7 +105,7 @@ style are the options that change it.
     <td align="center"><img alt="scene: sky, sun or moon, stars and hills" src="docs/gallery/style-scene.png" width="260"><br><code>scene</code><br><sub>--horizon --layers --density</sub></td>
   </tr>
   <tr>
-    <td align="center"><img alt="lowpoly: triangles with a colour gradient" src="docs/gallery/style-lowpoly.png" width="260"><br><code>lowpoly</code><br><sub>--density --angle</sub></td>
+    <td align="center"><img alt="lowpoly: triangles with a colour gradient" src="docs/gallery/style-lowpoly.png" width="260"><br><code>lowpoly</code><br><sub>--density --angle --gradient</sub></td>
     <td align="center"><img alt="contours: one shape in rings, as on a map" src="docs/gallery/style-contours.png" width="260"><br><code>contours</code><br><sub>--layers</sub></td>
     <td align="center"><img alt="rings: concentric circles" src="docs/gallery/style-rings.png" width="260"><br><code>rings</code><br><sub>--layers</sub></td>
   </tr>
@@ -160,6 +160,13 @@ gradient, or as flag bands with `--fill bands`. `--nest N` draws N copies, one i
 `-t halftone --shape NAME` uses one of these shapes as the dot, and `--rotate DEG` turns each dot.
 
 <img alt="halftone with hexagon dots turned by 30 degrees" src="docs/gallery/halftone-hexagon.png" width="390">
+
+`--gradient radial` sends the colours out from a point instead of along a line. With `-m`, the rings
+run across all your monitors as one picture:
+
+```sh
+wallforge - --sort -m 2560x1440 2560x1440 -t lowpoly --density 56 --gradient radial -o wall.png < palettes/dusk.txt
+```
 
 ## Effects
 
@@ -230,6 +237,8 @@ wallforge - -m 3840x2160+0+0@163 2560x1440+640+2160@109 -t scene -o wall.png < p
 | `--layers N` | by style | Layers, bands, rings or rays |
 | `--density N` | by style | `lowpoly`, `hexagons`, `cubes`, `halftone`, `tiles`: cells. `voronoi`: points. `blobs`, `dots`, `mesh`: shapes. `scene`: stars |
 | `--angle DEG` | by style | `stripes`, `gradient`, `lowpoly`, `voronoi`, `hexagons`, `cubes`, `halftone` and the `shape` fill. `90` is top to bottom |
+| `--gradient linear\|radial` | `linear` | `lowpoly`, `voronoi`, `hexagons`, `cubes`, `halftone`: colours along `--angle`, or in rings around `--center` |
+| `--center X,Y` | `50,50` | `--gradient radial`: the centre, in percent of the full picture |
 | `--horizon PCT` | 50 to 66 | `scene`: horizon height from the top |
 | `--dir SIDE` | `bottom` | `waves`, `peaks`: `bottom`, `top`, `left`, `right` or `random` |
 | `--shape NAME` | `random` | `shape`: one of the 11 shapes. `halftone`: the dot shape, `circle` by default |

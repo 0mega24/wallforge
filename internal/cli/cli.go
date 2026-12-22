@@ -59,6 +59,11 @@ shape options:
                            blobs/dots/mesh: number of shapes; scene: number of stars
   --angle DEG              angle in degrees (stripes, gradient, lowpoly, voronoi, hexagons,
                            cubes, halftone, shape fill)
+  --gradient linear|radial
+                           lowpoly, voronoi, hexagons, cubes, halftone: colours run along
+                           --angle or out from --center (default: linear)
+  --center X,Y             --gradient radial: centre as percentages of the full picture
+                           (default: 50,50)
   --horizon PCT            style 'scene': horizon height, percentage from the top
   --dir SIDE               waves/peaks: bottom, top, left, right or random (default: bottom)
   --shape NAME             style 'shape': which shape, or random (default: random);
@@ -103,7 +108,7 @@ func parseArgs(args []string) (*options, error) {
 		w: 1920, h: 1080, align: "top", style: "waves", output: "wallpaper.svg",
 		Options: style.DefaultOptions(),
 	}
-	size := "1920x1080"
+	size, center := "1920x1080", "50,50"
 	vigColor := "000000"
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -180,6 +185,10 @@ func parseArgs(args []string) (*options, error) {
 			o.Fill, err = value()
 		case "--place":
 			o.Place, err = value()
+		case "--gradient":
+			o.Gradient, err = value()
+		case "--center":
+			center, err = value()
 		case "--feather", "--blur", "--angle", "--horizon", "--shape-size", "--rotate":
 			if s, err = value(); err == nil {
 				var v float64
@@ -234,16 +243,14 @@ func parseArgs(args []string) (*options, error) {
 		return nil, errors.New("size must be WIDTHxHEIGHT, for example 3840x2160")
 	}
 	if o.Place != "center" && o.Place != "random" {
-		p := placeRE.FindStringSubmatch(o.Place)
-		if p == nil {
+		var ok bool
+		if o.PlaceX, o.PlaceY, ok = parsePoint(o.Place); !ok {
 			return nil, errors.New("--place must be center, random or X,Y")
 		}
-		var errX, errY error
-		o.PlaceX, errX = finite(p[1])
-		o.PlaceY, errY = finite(p[2])
-		if errX != nil || errY != nil {
-			return nil, errors.New("--place must be center, random or X,Y")
-		}
+	}
+	var ok bool
+	if o.CenterX, o.CenterY, ok = parsePoint(center); !ok {
+		return nil, errors.New("--center must be X,Y")
 	}
 	for _, c := range []error{
 		oneOf("--align", o.align, "top", "center", "bottom"),
@@ -251,6 +258,7 @@ func parseArgs(args []string) (*options, error) {
 		oneOf("--dir", o.Dir, "bottom", "top", "left", "right", "random"),
 		oneOf("--shape", o.Shape, append(style.ShapeNames(), "random")...),
 		oneOf("--fill", o.Fill, "gradient", "bands"),
+		oneOf("--gradient", o.Gradient, "linear", "radial"),
 	} {
 		if c != nil {
 			return nil, c
@@ -265,6 +273,17 @@ func parseArgs(args []string) (*options, error) {
 	}
 	o.VignetteColor = vc.String()
 	return o, nil
+}
+
+// parsePoint reads "X,Y", two percentages.
+func parsePoint(s string) (float64, float64, bool) {
+	p := placeRE.FindStringSubmatch(s)
+	if p == nil {
+		return 0, 0, false
+	}
+	x, errX := finite(p[1])
+	y, errY := finite(p[2])
+	return x, y, errX == nil && errY == nil
 }
 
 // finite parses a number and rejects NaN and infinity, which would give broken SVG.

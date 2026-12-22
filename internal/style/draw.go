@@ -118,12 +118,18 @@ func polygon(pts []point, fill string) string {
 	return fmt.Sprintf(`<polygon points="%s" fill="%s" stroke="%s"/>`, strings.Join(parts, " "), fill, fill)
 }
 
-// gradPos gives the position (0..1) of a point along a direction across the canvas: --angle,
-// or random. The angle is always drawn, so the layout stays the same for a seed.
+// gradPos gives the position (0..1) of a point along the gradient. Linear: along a direction
+// across the canvas, --angle or random. Radial: the distance from the centre to the farthest
+// corner. The angle is always drawn, so the layout stays the same for a seed.
 func gradPos(w, h float64, r Rand, o *Options) func(x, y float64) float64 {
 	ang := r.uniform(0, 2*math.Pi)
 	if o.Angle != nil {
 		ang = *o.Angle * math.Pi / 180
+	}
+	if o.Gradient == "radial" {
+		cx, cy := w*o.CenterX/100, h*o.CenterY/100
+		far := farCorner(w, h, cx, cy)
+		return func(x, y float64) float64 { return math.Hypot(x-cx, y-cy) / far }
 	}
 	ux, uy := math.Cos(ang), math.Sin(ang)
 	span := math.Abs(ux)*w + math.Abs(uy)*h
