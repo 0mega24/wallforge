@@ -1,6 +1,6 @@
 # Colours and files
 
-This page says how to give wallforge colours and where the pictures go.
+Turn your own colours into wallpapers, in the files you name.
 
 ## Colours
 

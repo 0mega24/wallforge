@@ -1,6 +1,6 @@
 # Styles
 
-This page shows each style and shape, so you can pick one.
+Pick a style or shape by its picture.
 
 `-t NAME` selects a style, `-t random` selects one from the seed, `-t all` makes all 19. Under each
 style are the options that change it.

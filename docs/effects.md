@@ -1,6 +1,6 @@
 # Effects
 
-This page shows the effects that go on top of a style. They work together. Feather and blur are a percentage of
+Add soft edges, blur, dark edges or grain on top of a style. They work together. Feather and blur are a percentage of
 the short side, so they look the same at 1080p and at 4K. Feather has no effect on `lowpoly`, `voronoi`,
 `hexagons`, `cubes`, `tiles`, `mesh` and `gradient`.
 

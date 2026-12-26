@@ -1,6 +1,6 @@
 # Install
 
-This page shows how to get wallforge on your machine. It runs on Linux and macOS. It is experimental: options
+Get wallforge on your Linux or macOS machine. It is experimental: options
 and output can change between versions.
 
 ## Release packages

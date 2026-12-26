@@ -1,6 +1,6 @@
 # Quick start
 
-This page takes you from nothing to your first wallpapers. The examples that read `palettes/` run in a copy of
+Make your first wallpapers with a few commands. The examples that read `palettes/` run in a copy of
 the repository. With a release package, the same files are in `/usr/share/wallforge/palettes`.
 
 ```sh

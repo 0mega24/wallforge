@@ -1,6 +1,6 @@
 # One picture across monitors
 
-This page is for a desk with more than one monitor.
+Make one picture that runs across all your monitors.
 
 `-m` makes one picture across all your monitors and cuts one file for each monitor, plus a `-span`
 file with the full picture. Give the resolutions from left to right (`--align` sets the vertical

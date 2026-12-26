@@ -1,6 +1,6 @@
 # Options
 
-This page lists every option of `wallforge`.
+Look up any option of `wallforge` and its default.
 
 | Option | Default | Function |
 |---|---|---|
