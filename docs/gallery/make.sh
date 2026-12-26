@@ -1,5 +1,5 @@
 #!/bin/sh
-# Renders the README gallery. Run from the repo root: make gallery
+# Renders the gallery of the docs. Run from the repo root: make gallery
 set -eu
 
 wf=./bin/wallforge
