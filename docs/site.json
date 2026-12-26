@@ -1,0 +1,52 @@
+{
+  "title": "wallforge",
+  "description": "Wallpapers from your colour palette, as SVG or PNG.",
+  "headline": "Your colours, 19 kinds of wallpaper",
+  "intro": "Give wallforge a few colours. It draws a sharp picture for any screen size, or one picture across all your monitors.",
+  "chapters": [
+    {
+      "title": "Start here",
+      "pages": [
+        {
+          "page": "install",
+          "about": "A package, Nix or Go"
+        },
+        {
+          "page": "quick-start",
+          "about": "Your first wallpapers"
+        }
+      ]
+    },
+    {
+      "title": "Daily use",
+      "pages": [
+        {
+          "page": "colours",
+          "about": "Input colours and output files"
+        },
+        {
+          "page": "styles",
+          "about": "All 19, with pictures"
+        },
+        {
+          "page": "effects",
+          "about": "Soft edges, blur, grain"
+        },
+        {
+          "page": "monitors",
+          "about": "Different sizes and densities"
+        }
+      ]
+    },
+    {
+      "title": "Look it up",
+      "pages": [
+        {
+          "page": "options",
+          "about": "Every flag and its default"
+        }
+      ]
+    }
+  ],
+  "command": "nix run github:0mega24/wallforge -- 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -o wall.svg"
+}

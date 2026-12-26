@@ -104,7 +104,7 @@ check: ## Merge gate: quick, then lint, test and build in parallel (what CI runs
 
 ##@ Docs
 .PHONY: gallery
-gallery: build ## Render the README pictures in docs/gallery again
+gallery: build ## Render the pictures of the docs in docs/gallery again
 	$(DEV) sh docs/gallery/make.sh
 
 ##@ Release
