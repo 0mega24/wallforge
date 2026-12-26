@@ -1,23 +1,20 @@
-<p align="center">
-  <b>Wallpapers from your colour palette.</b><br>
-  For people who want a desktop background in their own colours: give it hex colours and a resolution. Get a true vector SVG or a PNG at that size.<br>
-  19 styles, 11 shapes, 4 effects, and one seamless picture across all your monitors.
-</p>
+# wallforge
 
-<p align="center">
-  <a href="https://docs.omega24.dev/wallforge/"><img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-ca9561?style=flat-square&labelColor=141126"></a>
-  <a href="go.mod"><img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-72bbdf?style=flat-square&logo=go&logoColor=white&labelColor=141126"></a>
-  <a href="https://github.com/0mega24/golor"><img alt="colour: golor" src="https://img.shields.io/badge/colour-golor-529cbe?style=flat-square&labelColor=141126"></a>
-  <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-68949d?style=flat-square&labelColor=141126"></a>
-</p>
+**Wallpapers from your colour palette.** Give it hex colours and a resolution, and get a true vector SVG or a PNG at that size. For
+people who want a desktop background in their own colours.
 
-<p align="center">
-  <img alt="A dusk landscape that spans three monitors, one of them in portrait" src="docs/gallery/monitor-span.png" width="700">
-</p>
+![A dusk landscape that spans three monitors, one of them in portrait](docs/gallery/monitor-span.png)
 
-> [!NOTE]
-> **wallforge is experimental.** Options and output can change between versions, and the same seed can
-> give a different picture after an update.
+**Docs: [docs.omega24.dev/wallforge](https://docs.omega24.dev/wallforge/)**
+
+## What it does
+
+- **19 styles and 11 shapes**, from waves and mountains to tiles and meshes: [see them all](https://docs.omega24.dev/wallforge/styles/).
+- **4 effects** on top: soft edges, blur, dark edges, grain.
+- **One picture across all your monitors**, also with different sizes and pixel densities.
+- **The same seed, the same picture**, as long as the version is the same.
+
+wallforge only writes files: set the wallpaper with your own tool.
 
 ## Install
 
@@ -39,18 +36,22 @@ More in [Install](https://docs.omega24.dev/wallforge/install/).
 wallforge 141b3c 3a2a6b 7b3f8c c9507f f2865e f8c773 -s 3840x2160 -o wall.svg
 ```
 
-`-t NAME` picks another style, `-m` makes one picture across several monitors. wallforge only writes files: set
-the wallpaper with your own tool.
+`-t NAME` picks another style, `-m` makes one picture across several monitors.
+
+## Status
+
+wallforge is experimental. Options and output can change between versions, and the same seed can give a different picture after an
+update.
 
 ## Docs
 
-- [Install](https://docs.omega24.dev/wallforge/install/) and [Quick start](https://docs.omega24.dev/wallforge/quick-start/)
-- [Colours and files](https://docs.omega24.dev/wallforge/colours/)
-- [Styles](https://docs.omega24.dev/wallforge/styles/), with a picture of each one, and [Effects](https://docs.omega24.dev/wallforge/effects/)
+- [Quick start](https://docs.omega24.dev/wallforge/quick-start/): your first wallpaper
+- [Colours and files](https://docs.omega24.dev/wallforge/colours/): palettes, order, sizes and formats
+- [Styles](https://docs.omega24.dev/wallforge/styles/) and [effects](https://docs.omega24.dev/wallforge/effects/), with a picture of each one
 - [One picture across monitors](https://docs.omega24.dev/wallforge/monitors/)
-- [Options](https://docs.omega24.dev/wallforge/options/)
+- [Options](https://docs.omega24.dev/wallforge/options/): every one
 
-## Build from source
+## Build and contribute
 
 ```sh
 git clone https://github.com/0mega24/wallforge && cd wallforge
@@ -71,7 +72,7 @@ GitHub release; publish it after you read it.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 **AI use.** wallforge is written with the help of Claude, an AI coding assistant made by Anthropic.
 The author directs the work and decides what goes in. Treat the code as you would any other code with
